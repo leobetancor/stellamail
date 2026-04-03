@@ -21,6 +21,20 @@ function findConfig(configPath) {
 
   for (const p of searchPaths) {
     if (fs.existsSync(p)) {
+      // Check file permissions (warn only)
+      try {
+        const stat = fs.statSync(p);
+        const mode = (stat.mode & 0o777).toString(8);
+        if (mode !== '600' && mode !== '400') {
+          const chalk = require('chalk');
+          console.error(chalk.yellow('⚠️  Warning: Config file has loose permissions (' + mode + ')'));
+          console.error(chalk.yellow('   Run: chmod 600 ' + p));
+          console.error(chalk.yellow('   Your passwords may be readable by other users.'));
+        }
+      } catch (e) {
+        // Ignore permission check errors (e.g. Windows)
+      }
+
       try {
         return { config: JSON.parse(fs.readFileSync(p, 'utf8')), path: p };
       } catch (e) {
@@ -42,6 +56,14 @@ function getAccount(config, accountName) {
     console.error('   Available: ' + (config.accounts ? Object.keys(config.accounts).join(', ') : 'none'));
     process.exit(1);
   }
+
+  // Environment variable password override: STELLAMAIL_<ACCOUNT>_PASS
+  const envPass = process.env[`STELLAMAIL_${accountName.toUpperCase()}_PASS`];
+  if (envPass) {
+    if (acct.smtp) acct.smtp.pass = envPass;
+    if (acct.imap) acct.imap.pass = envPass;
+  }
+
   return acct;
 }
 

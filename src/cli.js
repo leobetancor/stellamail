@@ -61,6 +61,11 @@ function parseArgs(args) {
 }
 
 function showHelp(commandName) {
+  if (commandName === 'init') {
+    const init = require('./commands/init');
+    console.log(init.help);
+    return;
+  }
   if (commandName && COMMANDS[commandName]) {
     const cmd = require(COMMANDS[commandName]);
     console.log(cmd.help || `No help available for "${commandName}".`);
@@ -88,6 +93,7 @@ ${chalk.cyan('COMMANDS:')}
   ${chalk.bold('test')}           Test SMTP/IMAP connections
   ${chalk.bold('accounts')}       List configured accounts
   ${chalk.bold('templates')}      List available templates
+  ${chalk.bold('init')}           Interactive setup wizard
   ${chalk.bold('help')} [cmd]     Show help for a command
 
 ${chalk.cyan('GLOBAL OPTIONS:')}
@@ -119,6 +125,13 @@ async function run() {
   // Handle help
   if (command === 'help') {
     showHelp(args[1]);
+    return;
+  }
+
+  // Handle init (no config needed)
+  if (command === 'init') {
+    const init = require('./commands/init');
+    await init.run();
     return;
   }
 
