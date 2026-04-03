@@ -7,20 +7,20 @@ const { chalk } = require('../format');
 async function testAccount(name, acctConfig, config, isJson) {
   const result = { account: name, smtp: null, imap: null };
 
-  if (!isJson) console.log(chalk.cyan(`\uD83D\uDD0C Testing account: ${name}`));
+  if (!isJson) console.log(chalk.cyan(`🔌 Testing account: ${chalk.cyan.bold(name)}`));
 
   // Test SMTP
   const smtpHost = (acctConfig.smtp && acctConfig.smtp.host) || (config.smtp && config.smtp.host) || 'unknown';
   const smtpPort = (acctConfig.smtp && acctConfig.smtp.port) || (config.smtp && config.smtp.port) || 465;
-  if (!isJson) process.stdout.write(`   SMTP (${smtpHost}:${smtpPort})... `);
+  if (!isJson) process.stdout.write(`   SMTP (${chalk.cyan(smtpHost + ':' + smtpPort)})... `);
 
   try {
     const transporter = createTransport(acctConfig, config);
     await transporter.verify();
-    if (!isJson) console.log(chalk.green('\u2705 Connected'));
+    if (!isJson) console.log(chalk.green.bold('✅ Connected'));
     result.smtp = { status: 'connected', host: smtpHost, port: smtpPort };
   } catch (e) {
-    if (!isJson) console.log(chalk.red(`\u274C Failed: ${e.message}`));
+    if (!isJson) console.log(chalk.red.bold(`❌ Failed: ${e.message}`));
     result.smtp = { status: 'failed', host: smtpHost, port: smtpPort, error: e.message };
   }
 
@@ -28,7 +28,7 @@ async function testAccount(name, acctConfig, config, isJson) {
   if (acctConfig.imap) {
     const imapHost = acctConfig.imap.host || 'unknown';
     const imapPort = acctConfig.imap.port || 993;
-    if (!isJson) process.stdout.write(`   IMAP (${imapHost}:${imapPort})... `);
+    if (!isJson) process.stdout.write(`   IMAP (${chalk.cyan(imapHost + ':' + imapPort)})... `);
 
     try {
       const { withImap } = require('../imap');
@@ -36,14 +36,14 @@ async function testAccount(name, acctConfig, config, isJson) {
         const status = await client.status('INBOX', { messages: true });
         return status.messages;
       });
-      if (!isJson) console.log(chalk.green(`\u2705 Connected (${msgCount} messages)`));
+      if (!isJson) console.log(chalk.green.bold('✅ Connected') + ` (${chalk.yellow(msgCount)} messages)`);
       result.imap = { status: 'connected', host: imapHost, port: imapPort, messages: msgCount };
     } catch (e) {
-      if (!isJson) console.log(chalk.red(`\u274C Failed: ${e.message}`));
+      if (!isJson) console.log(chalk.red.bold(`❌ Failed: ${e.message}`));
       result.imap = { status: 'failed', host: imapHost, port: imapPort, error: e.message };
     }
   } else {
-    if (!isJson) console.log('   IMAP: not configured');
+    if (!isJson) console.log(chalk.gray('   IMAP: not configured'));
     result.imap = { status: 'not_configured' };
   }
 
@@ -52,7 +52,7 @@ async function testAccount(name, acctConfig, config, isJson) {
 
 async function run(opts, config) {
   if (!opts.account) {
-    console.error('\u274C --account is required (use account name or "all")');
+    console.error(chalk.red('❌ --account is required (use account name or "all")'));
     process.exit(1);
   }
 
@@ -64,7 +64,7 @@ async function run(opts, config) {
       if (isJson) {
         console.log(JSON.stringify({ accounts: [] }));
       } else {
-        console.log('No accounts configured.');
+        console.log(chalk.yellow('No accounts configured.'));
       }
       return;
     }

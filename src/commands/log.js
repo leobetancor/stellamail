@@ -22,7 +22,7 @@ async function run(opts, config) {
     if (isJson) {
       console.log(JSON.stringify([]));
     } else {
-      console.log('No send log entries found.');
+      console.log(chalk.yellow('No send log entries found.'));
     }
     return;
   }
@@ -32,20 +32,20 @@ async function run(opts, config) {
     return;
   }
 
-  console.log(chalk.cyan(`\uD83D\uDCDD Send Log (${entries.length} entries)`));
+  console.log(chalk.cyan(`📝 Send Log (${entries.length} entries)`));
 
   const table = makeTable(['TIMESTAMP', 'ACCOUNT', 'TO', 'SUBJECT', 'STATUS'], [22, 12, 24, 24, 10]);
 
   for (const e of entries) {
     const statusStr = e.status === 'sent'
-      ? chalk.green(e.status)
-      : chalk.red(e.status);
+      ? chalk.green.bold('✅ sent')
+      : chalk.red.bold('❌ fail');
 
     table.push([
-      formatDate(e.timestamp),
+      chalk.gray(formatDate(e.timestamp)),
       e.account || '',
-      e.to || '',
-      (e.subject || '').slice(0, 22),
+      chalk.green(e.to || ''),
+      chalk.white((e.subject || '').slice(0, 22)),
       statusStr
     ]);
   }

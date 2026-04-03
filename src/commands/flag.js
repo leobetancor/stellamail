@@ -2,6 +2,7 @@
 
 const { getAccount } = require('../config');
 const { withImap } = require('../imap');
+const { chalk } = require('../format');
 
 const FLAG_MAP = {
   seen: '\\Seen',
@@ -13,16 +14,16 @@ const FLAG_MAP = {
 async function run(opts, config) {
   const id = opts._positional && opts._positional[0];
   if (!id) {
-    console.error('\u274c Usage: stellamail flag <id> --account <name> --add|--remove <flag>');
+    console.error(chalk.red('❌ Usage: stellamail flag <id> --account <name> --add|--remove <flag>'));
     process.exit(1);
   }
   if (!opts.account) {
-    console.error('\u274c --account is required for flag');
+    console.error(chalk.red('❌ --account is required for flag'));
     process.exit(1);
   }
   if (!opts.add && !opts.remove) {
-    console.error('\u274c --add <flag> or --remove <flag> is required');
-    console.error('   Valid flags: seen, flagged, answered, draft');
+    console.error(chalk.red('❌ --add <flag> or --remove <flag> is required'));
+    console.error(chalk.gray('   Valid flags: seen, flagged, answered, draft'));
     process.exit(1);
   }
 
@@ -34,8 +35,8 @@ async function run(opts, config) {
   const flagName = opts.add || opts.remove;
   const imapFlag = FLAG_MAP[flagName.toLowerCase()];
   if (!imapFlag) {
-    console.error(`\u274c Unknown flag: "${flagName}"`);
-    console.error('   Valid flags: seen, flagged, answered, draft');
+    console.error(chalk.red(`❌ Unknown flag: "${flagName}"`));
+    console.error(chalk.gray('   Valid flags: seen, flagged, answered, draft'));
     process.exit(1);
   }
 
@@ -61,7 +62,7 @@ async function run(opts, config) {
         }, null, 2));
       } else {
         const action = adding ? 'Added' : 'Removed';
-        console.log(`\u2705 ${action} flag "${flagName}" on message #${seq}`);
+        console.log(chalk.green(`✅ ${action} flag "${flagName}" on message #${seq}`));
       }
     } finally {
       mailbox.release();

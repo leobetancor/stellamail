@@ -10,7 +10,7 @@ async function run(opts, config) {
     if (isJson) {
       console.log(JSON.stringify([]));
     } else {
-      console.log('No accounts configured.');
+      console.log(chalk.yellow('No accounts configured.'));
     }
     return;
   }
@@ -30,18 +30,18 @@ async function run(opts, config) {
     return;
   }
 
-  console.log(chalk.cyan('\uD83D\uDCE7 Configured Accounts'));
+  console.log(chalk.cyan('📧 Configured Accounts'));
 
   const table = makeTable(['Account', 'From', 'SMTP Host', 'IMAP'], [12, 28, 20, 10]);
 
   for (const name of accounts) {
     const acct = config.accounts[name];
     const smtpHost = (acct.smtp && acct.smtp.host) || (config.smtp && config.smtp.host) || '';
-    const hasImap = acct.imap ? chalk.green('\u2705') : chalk.gray('\u2014');
+    const hasImap = acct.imap ? chalk.green('✅') : chalk.red('❌');
 
     table.push([
-      name,
-      acct.from || '',
+      chalk.cyan.bold(name),
+      chalk.green(acct.from || ''),
       smtpHost,
       hasImap
     ]);

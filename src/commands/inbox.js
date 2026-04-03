@@ -6,7 +6,7 @@ const { formatDate, truncate, messageFlags, makeTable, chalk } = require('../for
 
 async function run(opts, config) {
   if (!opts.account) {
-    console.error('\u274C --account is required for inbox');
+    console.error(chalk.red('❌ --account is required for inbox'));
     process.exit(1);
   }
 

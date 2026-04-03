@@ -2,6 +2,8 @@
 
 const { findConfig } = require('./config');
 const { chalk } = require('./format');
+const Table = require('cli-table3');
+const { version } = require('../package.json');
 
 const COMMANDS = {
   send: './commands/send',
@@ -20,6 +22,36 @@ const COMMANDS = {
   flag: './commands/flag'
 };
 
+const ALL_COMMANDS = Object.keys(COMMANDS).concat('init', 'help', 'version');
+
+function levenshtein(a, b) {
+  const m = a.length, n = b.length;
+  const dp = Array.from({ length: m + 1 }, () => Array(n + 1).fill(0));
+  for (let i = 0; i <= m; i++) dp[i][0] = i;
+  for (let j = 0; j <= n; j++) dp[0][j] = j;
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      dp[i][j] = a[i - 1] === b[j - 1]
+        ? dp[i - 1][j - 1]
+        : 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]);
+    }
+  }
+  return dp[m][n];
+}
+
+function suggestCommand(input) {
+  let best = null;
+  let bestDist = Infinity;
+  for (const cmd of ALL_COMMANDS) {
+    const dist = levenshtein(input.toLowerCase(), cmd);
+    if (dist < bestDist) {
+      bestDist = dist;
+      best = cmd;
+    }
+  }
+  return bestDist <= 3 ? best : null;
+}
+
 function parseArgs(args) {
   const opts = { attachments: [], _positional: [] };
 
@@ -32,7 +64,7 @@ function parseArgs(args) {
 
     // Boolean flags
     if (['dry-run', 'no-signature', 'html', 'no-duplicate-check', 'help',
-         'unread', 'has-attachment', 'raw', 'all', 'permanent'].includes(key)) {
+         'unread', 'has-attachment', 'raw', 'all', 'permanent', 'version'].includes(key)) {
       opts[key] = true;
       continue;
     }
@@ -60,6 +92,24 @@ function parseArgs(args) {
   return opts;
 }
 
+function showBanner() {
+  const banner = new Table({
+    colWidths: [43],
+    style: { head: [], border: ['cyan'] },
+    chars: {
+      'top': '─', 'top-mid': '', 'top-left': '┌', 'top-right': '┐',
+      'bottom': '─', 'bottom-mid': '', 'bottom-left': '└', 'bottom-right': '┘',
+      'left': '│', 'left-mid': '', 'mid': '', 'mid-mid': '',
+      'right': '│', 'right-mid': '', 'middle': ''
+    }
+  });
+  banner.push(
+    [{ content: chalk.bold(`        ✉️  Stellamail v${version}`), hAlign: 'center' }],
+    [{ content: chalk.white('  Safe email CLI for AI agents & humans'), hAlign: 'center' }]
+  );
+  console.log(banner.toString());
+}
+
 function showHelp(commandName) {
   if (commandName === 'init') {
     const init = require('./commands/init');
@@ -72,48 +122,55 @@ function showHelp(commandName) {
     return;
   }
 
-  console.log(`
-${chalk.bold('Stellamail')} — Safe email CLI for AI agents and humans
+  showBanner();
 
-${chalk.cyan('USAGE:')}
+  console.log(`
+${chalk.yellow.bold('USAGE:')}
   stellamail <command> [options]
 
-${chalk.cyan('COMMANDS:')}
-  ${chalk.bold('send')}           Send an email
-  ${chalk.bold('reply')} <id>     Reply to an email
-  ${chalk.bold('forward')} <id>   Forward an email
-  ${chalk.bold('inbox')}          List inbox messages (IMAP)
-  ${chalk.bold('read')} <id>      Read a single email (IMAP)
-  ${chalk.bold('search')}         Search emails (IMAP)
-  ${chalk.bold('folders')}        List mailbox folders (IMAP)
-  ${chalk.bold('move')} <id>      Move a message to another folder
-  ${chalk.bold('delete')} <id>    Delete a message
-  ${chalk.bold('flag')} <id>      Toggle flags on a message
-  ${chalk.bold('log')}            View send log
-  ${chalk.bold('test')}           Test SMTP/IMAP connections
-  ${chalk.bold('accounts')}       List configured accounts
-  ${chalk.bold('templates')}      List available templates
-  ${chalk.bold('init')}           Interactive setup wizard
-  ${chalk.bold('help')} [cmd]     Show help for a command
+${chalk.yellow.bold('COMMANDS:')}
+  ${chalk.cyan.bold('send')}           Send an email
+  ${chalk.cyan.bold('reply')} ${chalk.red('<id>')}     Reply to an email
+  ${chalk.cyan.bold('forward')} ${chalk.red('<id>')}   Forward an email
+  ${chalk.cyan.bold('inbox')}          List inbox messages (IMAP)
+  ${chalk.cyan.bold('read')} ${chalk.red('<id>')}      Read a single email (IMAP)
+  ${chalk.cyan.bold('search')}         Search emails (IMAP)
+  ${chalk.cyan.bold('folders')}        List mailbox folders (IMAP)
+  ${chalk.cyan.bold('move')} ${chalk.red('<id>')}      Move a message to another folder
+  ${chalk.cyan.bold('delete')} ${chalk.red('<id>')}    Delete a message
+  ${chalk.cyan.bold('flag')} ${chalk.red('<id>')}      Toggle flags on a message
+  ${chalk.cyan.bold('log')}            View send log
+  ${chalk.cyan.bold('test')}           Test SMTP/IMAP connections
+  ${chalk.cyan.bold('accounts')}       List configured accounts
+  ${chalk.cyan.bold('templates')}      List available templates
+  ${chalk.cyan.bold('init')}           Interactive setup wizard
+  ${chalk.cyan.bold('help')} ${chalk.gray('[cmd]')}    Show help for a command
 
-${chalk.cyan('GLOBAL OPTIONS:')}
-  --config <path>     Path to stellamail.config.json
-  --output json       Output as JSON (clean, no formatting)
+${chalk.yellow.bold('GLOBAL OPTIONS:')}
+  ${chalk.gray('--config <path>')}     Path to stellamail.config.json
+  ${chalk.gray('--output json')}       Output as JSON (clean, no formatting)
+  ${chalk.gray('--version')}           Show version number
 
-${chalk.cyan('EXAMPLES:')}
-  stellamail send --account work --to user@example.com --subject "Hello" --body "Hi there"
-  stellamail reply 42 --account work --body "Thanks!"
-  stellamail forward 42 --account work --to colleague@example.com
-  stellamail move 42 --account work --to Archive
-  stellamail delete 42 --account work
-  stellamail flag 42 --account work --add flagged
-  stellamail inbox --account work --unread
-  stellamail accounts --output json
+${chalk.yellow.bold('EXAMPLES:')}
+  ${chalk.green('stellamail send --account work --to user@example.com --subject "Hello" --body "Hi there"')}
+  ${chalk.green('stellamail reply 42 --account work --body "Thanks!"')}
+  ${chalk.green('stellamail forward 42 --account work --to colleague@example.com')}
+  ${chalk.green('stellamail move 42 --account work --to Archive')}
+  ${chalk.green('stellamail delete 42 --account work')}
+  ${chalk.green('stellamail flag 42 --account work --add flagged')}
+  ${chalk.green('stellamail inbox --account work --unread')}
+  ${chalk.green('stellamail accounts --output json')}
 `);
 }
 
 async function run() {
   const args = process.argv.slice(2);
+
+  // Handle --version anywhere in args
+  if (args.includes('--version') || (args.length === 1 && args[0] === 'version')) {
+    console.log(`stellamail v${version}`);
+    return;
+  }
 
   if (args.length === 0 || (args.length === 1 && args[0] === '--help')) {
     showHelp();
@@ -136,8 +193,13 @@ async function run() {
   }
 
   if (!COMMANDS[command]) {
-    console.error(`\u274C Unknown command: "${command}"`);
-    console.error('   Run "stellamail help" for available commands.');
+    const suggestion = suggestCommand(command);
+    if (suggestion) {
+      console.error(chalk.red(`❌ Unknown command "${command}".`) + ` Did you mean ${chalk.cyan.bold('"' + suggestion + '"')}?`);
+    } else {
+      console.error(chalk.red(`❌ Unknown command: "${command}"`));
+    }
+    console.error(chalk.gray('   Run "stellamail help" for available commands.'));
     process.exit(1);
   }
 

@@ -2,19 +2,20 @@
 
 const { getAccount } = require('../config');
 const { withImap } = require('../imap');
+const { chalk } = require('../format');
 
 async function run(opts, config) {
   const id = opts._positional && opts._positional[0];
   if (!id) {
-    console.error('\u274c Usage: stellamail move <id> --account <name> --to <folder>');
+    console.error(chalk.red('❌ Usage: stellamail move <id> --account <name> --to <folder>'));
     process.exit(1);
   }
   if (!opts.account) {
-    console.error('\u274c --account is required for move');
+    console.error(chalk.red('❌ --account is required for move'));
     process.exit(1);
   }
   if (!opts.to) {
-    console.error('\u274c --to <folder> is required for move');
+    console.error(chalk.red('❌ --to <folder> is required for move'));
     process.exit(1);
   }
 
@@ -38,7 +39,7 @@ async function run(opts, config) {
           account: opts.account
         }, null, 2));
       } else {
-        console.log(`\u2705 Message #${seq} moved from "${folder}" to "${dest}"`);
+        console.log(chalk.green(`✅ Message #${seq} moved from "${folder}" to "${dest}"`));
       }
     } finally {
       mailbox.release();

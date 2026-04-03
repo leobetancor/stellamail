@@ -4,15 +4,16 @@ const { simpleParser } = require('mailparser');
 const { getAccount } = require('../config');
 const { withImap } = require('../imap');
 const { formatDateFull, chalk } = require('../format');
+const Table = require('cli-table3');
 
 async function run(opts, config) {
   const id = opts._positional && opts._positional[0];
   if (!id) {
-    console.error('\u274C Usage: stellamail read <id> --account <name>');
+    console.error(chalk.red('❌ Usage: stellamail read <id> --account <name>'));
     process.exit(1);
   }
   if (!opts.account) {
-    console.error('\u274C --account is required for read');
+    console.error(chalk.red('❌ --account is required for read'));
     process.exit(1);
   }
 
@@ -63,21 +64,44 @@ async function run(opts, config) {
         return;
       }
 
-      console.log(` From:    ${chalk.cyan(from)}`);
-      console.log(` To:      ${to}`);
-      if (cc) console.log(` CC:      ${cc}`);
-      console.log(` Date:    ${formatDateFull(parsed.date)}`);
-      console.log(` Subject: ${chalk.bold(subject)}`);
+      // Build header rows
+      const headerLines = [];
+      headerLines.push(`  ${chalk.cyan.bold('From:')}    ${chalk.green(from)}`);
+      headerLines.push(`  ${chalk.cyan.bold('To:')}      ${chalk.green(to)}`);
+      if (cc) headerLines.push(`  ${chalk.cyan.bold('CC:')}      ${chalk.green(cc)}`);
+      headerLines.push(`  ${chalk.cyan.bold('Date:')}    ${chalk.yellow(formatDateFull(parsed.date))}`);
+      headerLines.push(`  ${chalk.white.bold('Subject:')} ${chalk.white.bold(subject)}`);
 
       if (parsed.attachments && parsed.attachments.length) {
         for (const att of parsed.attachments) {
           const sizeKB = Math.round((att.size || 0) / 1024);
-          console.log(` \uD83D\uDCCE       ${att.filename || 'attachment'} (${sizeKB}KB)`);
+          headerLines.push(`  ${chalk.magenta('📎 Attachments:')} ${chalk.magenta(att.filename || 'attachment')} ${chalk.magenta('(' + sizeKB + 'KB)')}`);
         }
       }
 
-      console.log(' \u2500'.repeat(36));
-      console.log(` ${body}`);
+      // Color the body: quoted lines (starting with >) are gray/dim
+      const bodyLines = body.split('\n').map(line => {
+        if (/^\s*>/.test(line)) return chalk.gray(line);
+        return line;
+      });
+
+      const boxChars = {
+        'top': '─', 'top-mid': '', 'top-left': '┌', 'top-right': '┐',
+        'bottom': '─', 'bottom-mid': '', 'bottom-left': '└', 'bottom-right': '┘',
+        'left': '│', 'left-mid': '├', 'mid': '─', 'mid-mid': '┤',
+        'right': '│', 'right-mid': '┤', 'middle': '│'
+      };
+
+      const table = new Table({
+        colWidths: [63],
+        style: { head: [], border: ['gray'] },
+        chars: boxChars
+      });
+
+      table.push([headerLines.join('\n')]);
+      table.push(['\n' + bodyLines.join('\n') + '\n']);
+
+      console.log(table.toString());
     } finally {
       mailbox.release();
     }

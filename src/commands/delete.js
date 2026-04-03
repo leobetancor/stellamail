@@ -2,15 +2,16 @@
 
 const { getAccount } = require('../config');
 const { withImap } = require('../imap');
+const { chalk } = require('../format');
 
 async function run(opts, config) {
   const id = opts._positional && opts._positional[0];
   if (!id) {
-    console.error('\u274c Usage: stellamail delete <id> --account <name>');
+    console.error(chalk.red('❌ Usage: stellamail delete <id> --account <name>'));
     process.exit(1);
   }
   if (!opts.account) {
-    console.error('\u274c --account is required for delete');
+    console.error(chalk.red('❌ --account is required for delete'));
     process.exit(1);
   }
 
@@ -34,7 +35,7 @@ async function run(opts, config) {
             account: opts.account
           }, null, 2));
         } else {
-          console.log(`\u2705 Message #${seq} permanently deleted from "${folder}"`);
+          console.log(chalk.green(`✅ Message #${seq} permanently deleted from "${folder}"`));
         }
       } else {
         await client.messageMove(String(seq), 'Trash');
@@ -48,7 +49,7 @@ async function run(opts, config) {
             account: opts.account
           }, null, 2));
         } else {
-          console.log(`\u2705 Message #${seq} moved to Trash`);
+          console.log(chalk.green(`✅ Message #${seq} moved to Trash`));
         }
       }
     } finally {

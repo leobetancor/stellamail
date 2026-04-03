@@ -6,7 +6,7 @@ const { formatDate, truncate, messageFlags, makeTable, chalk } = require('../for
 
 async function run(opts, config) {
   if (!opts.account) {
-    console.error('\u274C --account is required for search');
+    console.error(chalk.red('❌ --account is required for search'));
     process.exit(1);
   }
 
@@ -40,7 +40,7 @@ async function run(opts, config) {
         if (isJson) {
           console.log(JSON.stringify([]));
         } else {
-          console.log('No messages found matching your search.');
+          console.log(chalk.yellow('No messages found matching your search.'));
         }
         return;
       }
@@ -79,7 +79,7 @@ async function run(opts, config) {
         return;
       }
 
-      console.log(chalk.cyan(`\uD83D\uDD0D Search results \u2014 ${opts.account} (${results.length} found)`));
+      console.log(chalk.cyan(`🔍 Search results — ${opts.account} (${results.length} found)`));
 
       const table = makeTable(['#', 'FLAGS', 'SUBJECT', 'FROM', 'DATE'], [7, 8, 30, 22, 21]);
 
@@ -90,13 +90,19 @@ async function run(opts, config) {
           : '';
         const hasAttach = msg.bodyStructure && msg.bodyStructure.type === 'multipart';
         const flags = messageFlags(msg.flags, hasAttach);
+        const isUnread = msg.flags && !msg.flags.has('\\Seen');
+
+        const numColor = isUnread ? chalk.cyan.bold : chalk.gray;
+        const subjColor = isUnread ? chalk.white.bold : chalk.white;
+        const fromColor = isUnread ? chalk.green.bold : chalk.green;
+        const dateColor = isUnread ? chalk.yellow : chalk.gray;
 
         table.push([
-          msg.seq,
+          numColor(String(msg.seq)),
           flags,
-          truncate(env.subject || '(no subject)', 28),
-          truncate(from, 20),
-          formatDate(env.date)
+          subjColor(truncate(env.subject || '(no subject)', 28)),
+          fromColor(truncate(from, 20)),
+          dateColor(formatDate(env.date))
         ]);
       }
 

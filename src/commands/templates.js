@@ -10,7 +10,7 @@ async function run(opts, config) {
     if (isJson) {
       console.log(JSON.stringify([]));
     } else {
-      console.log('No templates configured.');
+      console.log(chalk.yellow('No templates configured.'));
     }
     return;
   }
@@ -19,8 +19,8 @@ async function run(opts, config) {
   if (opts.show) {
     const tmpl = config.templates[opts.show];
     if (!tmpl) {
-      console.error(`\u274C Template "${opts.show}" not found.`);
-      console.error('   Available: ' + templates.join(', '));
+      console.error(chalk.red(`❌ Template "${opts.show}" not found.`));
+      console.error(chalk.gray('   Available: ' + templates.join(', ')));
       process.exit(1);
     }
     if (isJson) {
@@ -33,12 +33,17 @@ async function run(opts, config) {
       }, null, 2));
       return;
     }
-    console.log(chalk.cyan(`\uD83D\uDCDD Template: ${opts.show}`));
-    if (tmpl.subject) console.log(`   Subject: ${tmpl.subject}`);
-    if (tmpl.cc) console.log(`   CC:      ${tmpl.cc}`);
-    if (tmpl.html) console.log(`   Format:  HTML`);
+    console.log(chalk.cyan(`📝 Template: ${chalk.cyan.bold(opts.show)}`));
+    if (tmpl.subject) {
+      // Highlight {{variables}} in yellow
+      const coloredSubject = tmpl.subject.replace(/\{\{[^}]+\}\}/g, m => chalk.yellow(m));
+      console.log(`   Subject: ${coloredSubject}`);
+    }
+    if (tmpl.cc) console.log(`   CC:      ${chalk.green(tmpl.cc)}`);
+    if (tmpl.html) console.log(`   Format:  ${chalk.yellow('HTML')}`);
     console.log(`   Body:`);
-    console.log('   ' + (tmpl.body || '(empty)').replace(/\n/g, '\n   '));
+    const bodyText = (tmpl.body || '(empty)').replace(/\{\{[^}]+\}\}/g, m => chalk.yellow(m));
+    console.log('   ' + bodyText.replace(/\n/g, '\n   '));
     return;
   }
 
@@ -56,17 +61,18 @@ async function run(opts, config) {
     return;
   }
 
-  console.log(chalk.cyan('\uD83D\uDCDD Available Templates'));
+  console.log(chalk.cyan('📝 Available Templates'));
 
   const table = makeTable(['Name', 'Subject', 'CC', 'HTML'], [18, 36, 24, 8]);
 
   for (const name of templates) {
     const tmpl = config.templates[name];
+    const coloredSubject = (tmpl.subject || '').replace(/\{\{[^}]+\}\}/g, m => chalk.yellow(m));
     table.push([
-      name,
-      tmpl.subject || '',
-      tmpl.cc || '',
-      tmpl.html ? 'Yes' : 'No'
+      chalk.cyan.bold(name),
+      coloredSubject,
+      chalk.green(tmpl.cc || ''),
+      tmpl.html ? chalk.yellow('Yes') : 'No'
     ]);
   }
 

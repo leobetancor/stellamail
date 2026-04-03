@@ -8,6 +8,7 @@ const { getSignature } = require('../signature');
 const { validateAttachments, checkDuplicate } = require('../safety');
 const { logSend } = require('../logger');
 const { createTransport } = require('../smtp');
+const { chalk } = require('../format');
 
 async function run(opts, config) {
   const isJson = opts.output === 'json';
@@ -15,7 +16,7 @@ async function run(opts, config) {
   // Handle body-file
   if (opts['body-file']) {
     if (!fs.existsSync(opts['body-file'])) {
-      console.error(`\u274C Body file not found: ${opts['body-file']}`);
+      console.error(chalk.red(`❌ Body file not found: ${opts['body-file']}`));
       process.exit(1);
     }
     opts.body = fs.readFileSync(opts['body-file'], 'utf8');
@@ -39,8 +40,8 @@ async function run(opts, config) {
   // Validate required args
   const missing = ['account', 'to', 'subject', 'body'].filter(k => !opts[k]);
   if (missing.length) {
-    console.error('\u274C Missing required args: --' + missing.join(', --'));
-    console.error('   Run with "stellamail help send" for usage info.');
+    console.error(chalk.red('❌ Missing required args: --' + missing.join(', --')));
+    console.error(chalk.gray('   Run with "stellamail help send" for usage info.'));
     process.exit(1);
   }
 
@@ -48,7 +49,7 @@ async function run(opts, config) {
 
   // CC enforcement
   if (acctConfig.requireCc && !opts.cc) {
-    console.error(`\u274C ABORTED: Account "${opts.account}" requires --cc. Always CC the appropriate person.`);
+    console.error(chalk.red(`❌ ABORTED: Account "${opts.account}" requires --cc. Always CC the appropriate person.`));
     process.exit(1);
   }
 
@@ -119,18 +120,18 @@ async function run(opts, config) {
         bodyPreview: fullBody.slice(0, 200)
       }, null, 2));
     } else {
-      console.log('\uD83E\uDDEA DRY RUN \u2014 Email would be sent:');
-      console.log(`   From:       ${mailOptions.from}`);
-      console.log(`   To:         ${mailOptions.to}`);
-      if (mailOptions.cc) console.log(`   CC:         ${mailOptions.cc}`);
-      if (mailOptions.bcc) console.log(`   BCC:        ${mailOptions.bcc}`);
-      if (mailOptions.replyTo) console.log(`   Reply-To:   ${mailOptions.replyTo}`);
-      console.log(`   Subject:    ${mailOptions.subject}`);
-      console.log(`   Format:     ${isHtml ? 'HTML' : 'Plain text'}`);
-      if (opts.priority) console.log(`   Priority:   ${opts.priority}`);
-      console.log(`   Attachments:${attachments.length ? ' ' + attachments.map(a => a.filename).join(', ') : ' none'}`);
-      console.log(`   Body preview:`);
-      console.log('   ' + fullBody.slice(0, 200).replace(/\n/g, '\n   ') + (fullBody.length > 200 ? '...' : ''));
+      console.log('🧪 DRY RUN — Email would be sent:');
+      console.log(`   ${chalk.cyan('From:')}       ${mailOptions.from}`);
+      console.log(`   ${chalk.cyan('To:')}         ${mailOptions.to}`);
+      if (mailOptions.cc) console.log(`   ${chalk.cyan('CC:')}         ${mailOptions.cc}`);
+      if (mailOptions.bcc) console.log(`   ${chalk.cyan('BCC:')}        ${mailOptions.bcc}`);
+      if (mailOptions.replyTo) console.log(`   ${chalk.cyan('Reply-To:')}   ${mailOptions.replyTo}`);
+      console.log(`   ${chalk.cyan('Subject:')}    ${mailOptions.subject}`);
+      console.log(`   ${chalk.cyan('Format:')}     ${chalk.yellow(isHtml ? 'HTML' : 'Plain text')}`);
+      if (opts.priority) console.log(`   ${chalk.cyan('Priority:')}   ${opts.priority}`);
+      console.log(`   ${chalk.cyan('Attachments:')}${attachments.length ? ' ' + attachments.map(a => a.filename).join(', ') : ' none'}`);
+      console.log(`   ${chalk.cyan('Body preview:')}`);
+      console.log(chalk.gray('   ' + fullBody.slice(0, 200).replace(/\n/g, '\n   ') + (fullBody.length > 200 ? '...' : '')));
     }
     return;
   }
@@ -144,9 +145,9 @@ async function run(opts, config) {
 
   try {
     await transporter.verify();
-    if (!isJson) console.log('\u2705 SMTP connection verified');
+    if (!isJson) console.log(chalk.green('✅ SMTP connection verified'));
   } catch (e) {
-    console.error('\u274C SMTP connection failed: ' + e.message);
+    console.error(chalk.red('❌ SMTP connection failed: ' + e.message));
     // Remove lock on connection failure
     if (lockFile && fs.existsSync(lockFile)) fs.unlinkSync(lockFile);
     process.exit(1);
@@ -176,13 +177,13 @@ async function run(opts, config) {
         subject: opts.subject
       }, null, 2));
     } else {
-      console.log('\u2705 Email sent successfully!');
-      console.log(`   To:          ${opts.to}`);
-      if (opts.cc) console.log(`   CC:          ${opts.cc}`);
-      if (opts.bcc) console.log(`   BCC:         ${opts.bcc}`);
-      console.log(`   Subject:     ${opts.subject}`);
-      console.log(`   Attachments: ${attachments.length ? attachments.map(a => a.filename).join(', ') : 'none'}`);
-      console.log(`   Message ID:  ${info.messageId}`);
+      console.log(chalk.green('✅ Email sent successfully!'));
+      console.log(`   ${chalk.cyan('To:')}          ${opts.to}`);
+      if (opts.cc) console.log(`   ${chalk.cyan('CC:')}          ${opts.cc}`);
+      if (opts.bcc) console.log(`   ${chalk.cyan('BCC:')}         ${opts.bcc}`);
+      console.log(`   ${chalk.cyan('Subject:')}     ${opts.subject}`);
+      console.log(`   ${chalk.cyan('Attachments:')} ${attachments.length ? attachments.map(a => a.filename).join(', ') : 'none'}`);
+      console.log(`   ${chalk.cyan('Message ID:')}  ${info.messageId}`);
     }
   } catch (e) {
     logSend({
@@ -194,7 +195,7 @@ async function run(opts, config) {
       error: e.message
     }, config);
 
-    console.error('\u274C Send FAILED: ' + e.message);
+    console.error(chalk.red('❌ Send FAILED: ' + e.message));
     process.exit(1);
   }
 }

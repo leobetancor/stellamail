@@ -8,26 +8,27 @@ const { getSignature } = require('../signature');
 const { validateAttachments, checkDuplicate } = require('../safety');
 const { logSend } = require('../logger');
 const { createTransport } = require('../smtp');
+const { chalk } = require('../format');
 
 async function run(opts, config) {
   const id = opts._positional && opts._positional[0];
   if (!id) {
-    console.error('\u274c Usage: stellamail forward <id> --account <name> --to <email>');
+    console.error(chalk.red('❌ Usage: stellamail forward <id> --account <name> --to <email>'));
     process.exit(1);
   }
   if (!opts.account) {
-    console.error('\u274c --account is required for forward');
+    console.error(chalk.red('❌ --account is required for forward'));
     process.exit(1);
   }
   if (!opts.to) {
-    console.error('\u274c --to is required for forward');
+    console.error(chalk.red('❌ --to is required for forward'));
     process.exit(1);
   }
 
   // Handle body-file
   if (opts['body-file']) {
     if (!fs.existsSync(opts['body-file'])) {
-      console.error(`\u274c Body file not found: ${opts['body-file']}`);
+      console.error(chalk.red(`❌ Body file not found: ${opts['body-file']}`));
       process.exit(1);
     }
     opts.body = fs.readFileSync(opts['body-file'], 'utf8');
@@ -131,15 +132,15 @@ async function run(opts, config) {
         bodyPreview: bodyWithSig.slice(0, 200)
       }, null, 2));
     } else {
-      console.log('\uD83E\uDDEA DRY RUN \u2014 Forward would be sent:');
-      console.log(`   From:        ${mailOptions.from}`);
-      console.log(`   To:          ${mailOptions.to}`);
-      if (opts.cc) console.log(`   CC:          ${opts.cc}`);
-      console.log(`   Subject:     ${subject}`);
-      console.log(`   Format:      ${isHtml ? 'HTML' : 'Plain text'}`);
-      console.log(`   Attachments: ${allAttachments.length ? allAttachments.map(a => a.filename).join(', ') : 'none'}`);
-      console.log(`   Body preview:`);
-      console.log('   ' + bodyWithSig.slice(0, 200).replace(/\n/g, '\n   ') + (bodyWithSig.length > 200 ? '...' : ''));
+      console.log('🧪 DRY RUN — Forward would be sent:');
+      console.log(`   ${chalk.cyan('From:')}        ${mailOptions.from}`);
+      console.log(`   ${chalk.cyan('To:')}          ${mailOptions.to}`);
+      if (opts.cc) console.log(`   ${chalk.cyan('CC:')}          ${opts.cc}`);
+      console.log(`   ${chalk.cyan('Subject:')}     ${subject}`);
+      console.log(`   ${chalk.cyan('Format:')}      ${chalk.yellow(isHtml ? 'HTML' : 'Plain text')}`);
+      console.log(`   ${chalk.cyan('Attachments:')} ${allAttachments.length ? allAttachments.map(a => a.filename).join(', ') : 'none'}`);
+      console.log(`   ${chalk.cyan('Body preview:')}`);
+      console.log(chalk.gray('   ' + bodyWithSig.slice(0, 200).replace(/\n/g, '\n   ') + (bodyWithSig.length > 200 ? '...' : '')));
     }
     return;
   }
@@ -153,10 +154,10 @@ async function run(opts, config) {
 
   try {
     await transporter.verify();
-    if (!isJson) console.log('\u2705 SMTP connection verified');
+    if (!isJson) console.log(chalk.green('✅ SMTP connection verified'));
   } catch (e) {
     if (lockFile && fs.existsSync(lockFile)) fs.unlinkSync(lockFile);
-    console.error('\u274c SMTP connection failed: ' + e.message);
+    console.error(chalk.red('❌ SMTP connection failed: ' + e.message));
     process.exit(1);
   }
 
@@ -185,12 +186,12 @@ async function run(opts, config) {
         type: 'forward'
       }, null, 2));
     } else {
-      console.log('\u2705 Forward sent successfully!');
-      console.log(`   To:          ${opts.to}`);
-      if (opts.cc) console.log(`   CC:          ${opts.cc}`);
-      console.log(`   Subject:     ${subject}`);
-      console.log(`   Attachments: ${allAttachments.length ? allAttachments.map(a => a.filename).join(', ') : 'none'}`);
-      console.log(`   Message ID:  ${info.messageId}`);
+      console.log(chalk.green('✅ Forward sent successfully!'));
+      console.log(`   ${chalk.cyan('To:')}          ${opts.to}`);
+      if (opts.cc) console.log(`   ${chalk.cyan('CC:')}          ${opts.cc}`);
+      console.log(`   ${chalk.cyan('Subject:')}     ${subject}`);
+      console.log(`   ${chalk.cyan('Attachments:')} ${allAttachments.length ? allAttachments.map(a => a.filename).join(', ') : 'none'}`);
+      console.log(`   ${chalk.cyan('Message ID:')}  ${info.messageId}`);
     }
   } catch (e) {
     logSend({
@@ -203,7 +204,7 @@ async function run(opts, config) {
       error: e.message
     }, config);
 
-    console.error('\u274c Forward FAILED: ' + e.message);
+    console.error(chalk.red('❌ Forward FAILED: ' + e.message));
     process.exit(1);
   }
 }

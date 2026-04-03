@@ -4,6 +4,7 @@
 const { run } = require('../src/cli');
 
 run().catch(err => {
-  console.error('\u274C ' + err.message);
+  const chalk = require('chalk');
+  console.error(chalk.red('❌ ' + err.message));
   process.exit(1);
 });

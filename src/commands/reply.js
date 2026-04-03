@@ -8,29 +8,30 @@ const { getSignature } = require('../signature');
 const { validateAttachments, checkDuplicate } = require('../safety');
 const { logSend } = require('../logger');
 const { createTransport } = require('../smtp');
+const { chalk } = require('../format');
 
 async function run(opts, config) {
   const id = opts._positional && opts._positional[0];
   if (!id) {
-    console.error('\u274C Usage: stellamail reply <id> --account <name> --body <text>');
+    console.error(chalk.red('❌ Usage: stellamail reply <id> --account <name> --body <text>'));
     process.exit(1);
   }
   if (!opts.account) {
-    console.error('\u274C --account is required for reply');
+    console.error(chalk.red('❌ --account is required for reply'));
     process.exit(1);
   }
 
   // Handle body-file
   if (opts['body-file']) {
     if (!fs.existsSync(opts['body-file'])) {
-      console.error(`\u274C Body file not found: ${opts['body-file']}`);
+      console.error(chalk.red(`❌ Body file not found: ${opts['body-file']}`));
       process.exit(1);
     }
     opts.body = fs.readFileSync(opts['body-file'], 'utf8');
   }
 
   if (!opts.body) {
-    console.error('\u274C --body or --body-file is required for reply');
+    console.error(chalk.red('❌ --body or --body-file is required for reply'));
     process.exit(1);
   }
 
@@ -146,16 +147,16 @@ async function run(opts, config) {
         bodyPreview: fullBody.slice(0, 200)
       }, null, 2));
     } else {
-      console.log('\uD83E\uDDEA DRY RUN \u2014 Reply would be sent:');
-      console.log(`   From:        ${mailOptions.from}`);
-      console.log(`   To:          ${mailOptions.to}`);
-      if (ccStr) console.log(`   CC:          ${ccStr}`);
-      console.log(`   Subject:     ${subject}`);
-      console.log(`   In-Reply-To: ${origMsgId}`);
-      console.log(`   Format:      ${isHtml ? 'HTML' : 'Plain text'}`);
-      console.log(`   Attachments: ${attachments.length ? attachments.map(a => a.filename).join(', ') : 'none'}`);
-      console.log(`   Body preview:`);
-      console.log('   ' + fullBody.slice(0, 200).replace(/\n/g, '\n   ') + (fullBody.length > 200 ? '...' : ''));
+      console.log('🧪 DRY RUN — Reply would be sent:');
+      console.log(`   ${chalk.cyan('From:')}        ${mailOptions.from}`);
+      console.log(`   ${chalk.cyan('To:')}          ${mailOptions.to}`);
+      if (ccStr) console.log(`   ${chalk.cyan('CC:')}          ${ccStr}`);
+      console.log(`   ${chalk.cyan('Subject:')}     ${subject}`);
+      console.log(`   ${chalk.cyan('In-Reply-To:')} ${origMsgId}`);
+      console.log(`   ${chalk.cyan('Format:')}      ${chalk.yellow(isHtml ? 'HTML' : 'Plain text')}`);
+      console.log(`   ${chalk.cyan('Attachments:')} ${attachments.length ? attachments.map(a => a.filename).join(', ') : 'none'}`);
+      console.log(`   ${chalk.cyan('Body preview:')}`);
+      console.log(chalk.gray('   ' + fullBody.slice(0, 200).replace(/\n/g, '\n   ') + (fullBody.length > 200 ? '...' : '')));
     }
     return;
   }
@@ -169,10 +170,10 @@ async function run(opts, config) {
 
   try {
     await transporter.verify();
-    if (!isJson) console.log('\u2705 SMTP connection verified');
+    if (!isJson) console.log(chalk.green('✅ SMTP connection verified'));
   } catch (e) {
     if (lockFile && fs.existsSync(lockFile)) fs.unlinkSync(lockFile);
-    console.error('\u274C SMTP connection failed: ' + e.message);
+    console.error(chalk.red('❌ SMTP connection failed: ' + e.message));
     process.exit(1);
   }
 
@@ -203,11 +204,11 @@ async function run(opts, config) {
         type: 'reply'
       }, null, 2));
     } else {
-      console.log('\u2705 Reply sent successfully!');
-      console.log(`   To:          ${replyTo}`);
-      if (ccStr) console.log(`   CC:          ${ccStr}`);
-      console.log(`   Subject:     ${subject}`);
-      console.log(`   Message ID:  ${info.messageId}`);
+      console.log(chalk.green('✅ Reply sent successfully!'));
+      console.log(`   ${chalk.cyan('To:')}          ${replyTo}`);
+      if (ccStr) console.log(`   ${chalk.cyan('CC:')}          ${ccStr}`);
+      console.log(`   ${chalk.cyan('Subject:')}     ${subject}`);
+      console.log(`   ${chalk.cyan('Message ID:')}  ${info.messageId}`);
     }
   } catch (e) {
     logSend({
@@ -220,7 +221,7 @@ async function run(opts, config) {
       error: e.message
     }, config);
 
-    console.error('\u274C Reply FAILED: ' + e.message);
+    console.error(chalk.red('❌ Reply FAILED: ' + e.message));
     process.exit(1);
   }
 }
