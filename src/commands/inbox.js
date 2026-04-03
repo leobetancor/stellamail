@@ -31,7 +31,8 @@ async function run(opts, config) {
       }
 
       if (!isJson) {
-        console.log(`\uD83D\uDCEC Inbox \u2014 ${opts.account} (${unreadCount} unread, ${total} total)`);
+        console.log(chalk.cyan.bold(`\n  \uD83D\uDCEC Inbox`) + chalk.white(` \u2014 ${opts.account}`) + chalk.gray(` (`) + chalk.yellow(`${unreadCount} unread`) + chalk.gray(`, ${total} total)`));
+        console.log();
       }
 
       if (total === 0) {
@@ -92,13 +93,19 @@ async function run(opts, config) {
           : '';
         const hasAttach = msg.bodyStructure && msg.bodyStructure.type === 'multipart';
         const flags = messageFlags(msg.flags, hasAttach);
+        const isUnread = msg.flags && !msg.flags.has('\\Seen');
+
+        const numColor = isUnread ? chalk.cyan.bold : chalk.gray;
+        const subjColor = isUnread ? chalk.white.bold : chalk.white;
+        const fromColor = isUnread ? chalk.green.bold : chalk.green;
+        const dateColor = isUnread ? chalk.yellow : chalk.gray;
 
         table.push([
-          msg.seq,
+          numColor(String(msg.seq)),
           flags,
-          truncate(env.subject || '(no subject)', 28),
-          truncate(from, 20),
-          formatDate(env.date)
+          subjColor(truncate(env.subject || '(no subject)', 28)),
+          fromColor(truncate(from, 20)),
+          dateColor(formatDate(env.date))
         ]);
       }
 

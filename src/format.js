@@ -31,19 +31,19 @@ function truncate(str, len) {
 function messageFlags(flags, hasAttachment) {
   const parts = [];
   if (flags) {
-    if (!flags.has('\\Seen')) parts.push('\uD83D\uDD35');
-    if (flags.has('\\Flagged')) parts.push('\u2B50');
-    if (flags.has('\\Answered')) parts.push('\u21A9\uFE0F');
+    if (!flags.has('\\Seen')) parts.push(chalk.cyan('NEW'));
+    if (flags.has('\\Flagged')) parts.push(chalk.yellow('*'));
+    if (flags.has('\\Answered')) parts.push(chalk.green('R'));
   }
-  if (hasAttachment) parts.push('\uD83D\uDCCE');
+  if (hasAttachment) parts.push(chalk.magenta('@'));
   return parts.join(' ');
 }
 
 function makeTable(headers, colWidths) {
   return new Table({
-    head: headers.map(h => chalk.bold(h)),
+    head: headers.map(h => chalk.cyan.bold(h)),
     colWidths: colWidths,
-    style: { head: [], border: [] },
+    style: { head: [], border: ['gray'] },
     wordWrap: true
   });
 }

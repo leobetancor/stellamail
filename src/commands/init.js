@@ -14,7 +14,7 @@ function createRL() {
 }
 
 function ask(rl, question, defaultVal) {
-  const suffix = defaultVal != null ? ` (${defaultVal})` : '';
+  const suffix = defaultVal != null ? ` (${defaultVal}) [Enter to keep]` : '';
   return new Promise((resolve) => {
     rl.question(`  ${question}${suffix} > `, (answer) => {
       resolve(answer.trim() || (defaultVal != null ? String(defaultVal) : ''));
