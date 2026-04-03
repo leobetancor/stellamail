@@ -1,0 +1,202 @@
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+const { getAccount } = require('../config');
+const { applyTemplate, loadTemplate } = require('../template');
+const { getSignature } = require('../signature');
+const { validateAttachments, checkDuplicate } = require('../safety');
+const { logSend } = require('../logger');
+const { createTransport } = require('../smtp');
+
+async function run(opts, config) {
+  // Handle body-file
+  if (opts['body-file']) {
+    if (!fs.existsSync(opts['body-file'])) {
+      console.error(`\u274C Body file not found: ${opts['body-file']}`);
+      process.exit(1);
+    }
+    opts.body = fs.readFileSync(opts['body-file'], 'utf8');
+  }
+
+  // Load template if specified
+  if (opts.template) {
+    const tmpl = loadTemplate(opts.template, config);
+    if (tmpl.subject && !opts.subject) opts.subject = tmpl.subject;
+    if (tmpl.body && !opts.body) opts.body = tmpl.body;
+    if (tmpl.html) opts.html = true;
+    if (tmpl.cc && !opts.cc) opts.cc = tmpl.cc;
+  }
+
+  // Apply template variables
+  if (opts.vars) {
+    if (opts.subject) opts.subject = applyTemplate(opts.subject, opts.vars);
+    if (opts.body) opts.body = applyTemplate(opts.body, opts.vars);
+  }
+
+  // Validate required args
+  const missing = ['account', 'to', 'subject', 'body'].filter(k => !opts[k]);
+  if (missing.length) {
+    console.error('\u274C Missing required args: --' + missing.join(', --'));
+    console.error('   Run with "stellamail help send" for usage info.');
+    process.exit(1);
+  }
+
+  const acctConfig = getAccount(config, opts.account);
+
+  // CC enforcement
+  if (acctConfig.requireCc && !opts.cc) {
+    console.error(`\u274C ABORTED: Account "${opts.account}" requires --cc. Always CC the appropriate person.`);
+    process.exit(1);
+  }
+
+  // Validate attachments
+  if (!opts.attachments) opts.attachments = [];
+  const attachments = opts.attachments.length
+    ? validateAttachments(opts.attachments, config)
+    : [];
+
+  // Duplicate check
+  let lockFile = null;
+  if (!opts['no-duplicate-check']) {
+    const dup = checkDuplicate(opts, config);
+    lockFile = dup.lockFile;
+  }
+
+  // Build signature
+  const isHtml = !!opts.html;
+  const signature = opts['no-signature'] ? '' : getSignature(acctConfig, config, isHtml);
+  const fullBody = opts.body + signature;
+
+  // Build mail options
+  const mailOptions = {
+    from: acctConfig.from,
+    to: opts.to,
+    subject: opts.subject,
+    attachments
+  };
+
+  if (opts.cc) mailOptions.cc = opts.cc;
+  if (opts.bcc) mailOptions.bcc = opts.bcc;
+  if (opts['reply-to']) mailOptions.replyTo = opts['reply-to'];
+
+  if (isHtml) {
+    mailOptions.html = fullBody;
+  } else {
+    mailOptions.text = fullBody;
+  }
+
+  // Priority headers
+  if (opts.priority) {
+    const priorities = {
+      high: { 'X-Priority': '1', 'X-MSMail-Priority': 'High', importance: 'high' },
+      normal: { 'X-Priority': '3', 'X-MSMail-Priority': 'Normal', importance: 'normal' },
+      low: { 'X-Priority': '5', 'X-MSMail-Priority': 'Low', importance: 'low' }
+    };
+    const p = priorities[opts.priority];
+    if (p) {
+      mailOptions.headers = p;
+      mailOptions.priority = opts.priority;
+    }
+  }
+
+  // Dry run
+  if (opts['dry-run']) {
+    console.log('\uD83E\uDDEA DRY RUN \u2014 Email would be sent:');
+    console.log(`   From:       ${mailOptions.from}`);
+    console.log(`   To:         ${mailOptions.to}`);
+    if (mailOptions.cc) console.log(`   CC:         ${mailOptions.cc}`);
+    if (mailOptions.bcc) console.log(`   BCC:        ${mailOptions.bcc}`);
+    if (mailOptions.replyTo) console.log(`   Reply-To:   ${mailOptions.replyTo}`);
+    console.log(`   Subject:    ${mailOptions.subject}`);
+    console.log(`   Format:     ${isHtml ? 'HTML' : 'Plain text'}`);
+    if (opts.priority) console.log(`   Priority:   ${opts.priority}`);
+    console.log(`   Attachments:${attachments.length ? ' ' + attachments.map(a => a.filename).join(', ') : ' none'}`);
+    console.log(`   Body preview:`);
+    console.log('   ' + fullBody.slice(0, 200).replace(/\n/g, '\n   ') + (fullBody.length > 200 ? '...' : ''));
+    return;
+  }
+
+  // Write lock BEFORE sending
+  if (lockFile) {
+    fs.writeFileSync(lockFile, String(Math.floor(Date.now() / 1000)));
+  }
+
+  const transporter = createTransport(acctConfig, config);
+
+  try {
+    await transporter.verify();
+    console.log('\u2705 SMTP connection verified');
+  } catch (e) {
+    console.error('\u274C SMTP connection failed: ' + e.message);
+    // Remove lock on connection failure
+    if (lockFile && fs.existsSync(lockFile)) fs.unlinkSync(lockFile);
+    process.exit(1);
+  }
+
+  try {
+    const info = await transporter.sendMail(mailOptions);
+
+    logSend({
+      timestamp: new Date().toISOString(),
+      account: opts.account,
+      to: opts.to,
+      cc: opts.cc || null,
+      bcc: opts.bcc || null,
+      subject: opts.subject,
+      attachments: attachments.map(a => a.filename),
+      messageId: info.messageId,
+      status: 'sent'
+    }, config);
+
+    console.log('\u2705 Email sent successfully!');
+    console.log(`   To:          ${opts.to}`);
+    if (opts.cc) console.log(`   CC:          ${opts.cc}`);
+    if (opts.bcc) console.log(`   BCC:         ${opts.bcc}`);
+    console.log(`   Subject:     ${opts.subject}`);
+    console.log(`   Attachments: ${attachments.length ? attachments.map(a => a.filename).join(', ') : 'none'}`);
+    console.log(`   Message ID:  ${info.messageId}`);
+  } catch (e) {
+    logSend({
+      timestamp: new Date().toISOString(),
+      account: opts.account,
+      to: opts.to,
+      subject: opts.subject,
+      status: 'failed',
+      error: e.message
+    }, config);
+
+    console.error('\u274C Send FAILED: ' + e.message);
+    process.exit(1);
+  }
+}
+
+const help = `
+stellamail send — Send an email
+
+USAGE:
+  stellamail send --account <name> --to <email> --subject <text> --body <text> [options]
+
+REQUIRED:
+  --account <name>       Account name from config
+  --to <email>           Recipient email address
+  --subject <text>       Email subject line
+  --body <text>          Email body
+
+OPTIONAL:
+  --cc <email>           CC recipient
+  --bcc <email>          BCC recipient
+  --reply-to <email>     Reply-To address
+  --attachment <path>    Attach a file (repeatable)
+  --template <name>      Use a named template from config
+  --var key=value        Template variable (repeatable)
+  --priority <level>     high, normal, or low
+  --html                 Treat body as HTML
+  --body-file <path>     Read body from a file
+  --no-signature         Skip auto-appending signature
+  --no-duplicate-check   Skip duplicate blocking
+  --dry-run              Show what would be sent without sending
+  --config <path>        Path to config file
+`;
+
+module.exports = { run, help };
