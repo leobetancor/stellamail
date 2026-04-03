@@ -1,0 +1,76 @@
+{
+  "_comment": "Stellamail config — copy to stellamail.config.json and fill in your details",
+
+  "smtp": {
+    "host": "smtp.example.com",
+    "port": 465,
+    "secure": true,
+    "rejectUnauthorized": false
+  },
+
+  "accounts": {
+    "work": {
+      "from": "\"Your Name\" <you@example.com>",
+      "smtp": {
+        "user": "you@example.com",
+        "pass": "your-password-here"
+      },
+      "requireCc": true,
+      "signature": {
+        "text": "\n--\n{{name}}\n{{title}}\n{{company}}\nPhone: {{phone}}",
+        "html": "<br><hr><b>{{name}}</b><br>{{title}}<br>{{company}}<br>Phone: {{phone}}",
+        "vars": {
+          "name": "Your Name",
+          "title": "Your Title",
+          "company": "Your Company",
+          "phone": "(555) 123-4567"
+        }
+      }
+    },
+    "support": {
+      "from": "\"Support\" <support@example.com>",
+      "smtp": {
+        "user": "support@example.com",
+        "pass": "your-password-here"
+      },
+      "requireCc": false
+    }
+  },
+
+  "signature": {
+    "_comment": "Global fallback signature (used when account has no signature)",
+    "text": "\n--\nSent via Stellamail",
+    "html": "<br><hr><small>Sent via Stellamail</small>"
+  },
+
+  "templates": {
+    "report-delivery": {
+      "subject": "{{reportType}} Report - {{address}}",
+      "body": "Hi {{firstName}},\n\nPlease find attached your {{reportType}} Report for {{address}}.\n\nPlease let us know if you have any questions.",
+      "cc": "inspector@example.com"
+    },
+    "invoice": {
+      "subject": "Invoice - {{invoiceNumber}}",
+      "body": "Hi {{firstName}},\n\nPlease find your invoice #{{invoiceNumber}} attached.\n\nPayment is due within 30 days.\n\nThank you for your business."
+    },
+    "follow-up": {
+      "subject": "Following up - {{topic}}",
+      "body": "Hi {{firstName}},\n\nJust following up regarding {{topic}}.\n\nPlease let me know if you have any questions."
+    }
+  },
+
+  "duplicateCheck": {
+    "cooldownSeconds": 86400,
+    "lockDir": "~/.stellamail-locks"
+  },
+
+  "attachments": {
+    "maxSizeMB": 25,
+    "validatePdf": true
+  },
+
+  "logging": {
+    "file": "~/.stellamail-log.json",
+    "maxEntries": 500
+  }
+}
