@@ -31,17 +31,17 @@ function truncate(str, len) {
 function messageFlags(flags, hasAttachment) {
   const parts = [];
   if (flags) {
-    if (!flags.has('\\Seen')) parts.push(chalk.cyan('NEW'));
-    if (flags.has('\\Flagged')) parts.push(chalk.yellow('*'));
-    if (flags.has('\\Answered')) parts.push(chalk.green('R'));
+    if (!flags.has('\\Seen')) parts.push(chalk.cyan('●'));
+    if (flags.has('\\Answered')) parts.push(chalk.green('↵'));
+    if (flags.has('\\Flagged')) parts.push(chalk.yellow('★'));
   }
-  if (hasAttachment) parts.push(chalk.magenta('@'));
+  if (hasAttachment) parts.push(chalk.magenta('◆'));
   return parts.join(' ');
 }
 
 function makeTable(headers, colWidths) {
   return new Table({
-    head: headers.map(h => chalk.cyan.bold(h)),
+    head: headers.map(h => chalk.bgCyan.black.bold(` ${h} `)),
     colWidths: colWidths,
     style: { head: [], border: ['gray'] },
     wordWrap: true

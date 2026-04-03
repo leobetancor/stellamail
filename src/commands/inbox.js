@@ -31,7 +31,8 @@ async function run(opts, config) {
       }
 
       if (!isJson) {
-        console.log(chalk.cyan.bold(`\n  \uD83D\uDCEC Inbox`) + chalk.white(` \u2014 ${opts.account}`) + chalk.gray(` (`) + chalk.yellow(`${unreadCount} unread`) + chalk.gray(`, ${total} total)`));
+        const unreadLabel = unreadCount > 0 ? chalk.yellow.bold(`${unreadCount} unread`) : chalk.green.bold(`0 unread`);
+        console.log(chalk.cyan.bold(`\n  \uD83D\uDCEC Inbox`) + chalk.white.bold(` \u2014 ${opts.account}`) + chalk.gray(` (`) + unreadLabel + chalk.gray(`, ${total} total)`));
         console.log();
       }
 
@@ -84,7 +85,7 @@ async function run(opts, config) {
         return;
       }
 
-      const table = makeTable(['#', 'FLAGS', 'SUBJECT', 'FROM', 'DATE'], [7, 8, 30, 22, 21]);
+      const table = makeTable(['#', 'FLAGS', 'SUBJECT', 'FROM', 'DATE'], [6, 8, 35, 25, 18]);
 
       for (const msg of display) {
         const env = msg.envelope;
@@ -95,16 +96,16 @@ async function run(opts, config) {
         const flags = messageFlags(msg.flags, hasAttach);
         const isUnread = msg.flags && !msg.flags.has('\\Seen');
 
-        const numColor = isUnread ? chalk.cyan.bold : chalk.gray;
-        const subjColor = isUnread ? chalk.white.bold : chalk.white;
-        const fromColor = isUnread ? chalk.green.bold : chalk.green;
-        const dateColor = isUnread ? chalk.yellow : chalk.gray;
+        const numColor = isUnread ? chalk.white.bold : chalk.gray;
+        const subjColor = isUnread ? chalk.white.bold : chalk.gray;
+        const fromColor = isUnread ? chalk.cyan.bold : chalk.gray;
+        const dateColor = isUnread ? chalk.yellow : chalk.dim;
 
         table.push([
           numColor(String(msg.seq)),
           flags,
-          subjColor(truncate(env.subject || '(no subject)', 28)),
-          fromColor(truncate(from, 20)),
+          subjColor(truncate(env.subject || '(no subject)', 33)),
+          fromColor(truncate(from, 23)),
           dateColor(formatDate(env.date))
         ]);
       }
