@@ -1,7 +1,7 @@
 {
   "name": "stellamail",
-  "version": "1.0.0",
-  "description": "Safe email CLI for AI agents and humans. Duplicate blocking, attachment validation, CC enforcement, templates, signatures, and a color-coded terminal UI.",
+  "version": "1.0.1",
+  "description": "Safe email CLI for AI agents and humans. Built by a fed-up home inspector whose AI assistant sent 15 duplicate emails to a client. Never again. Duplicate blocking, attachment validation, CC enforcement, templates, and a color-coded terminal UI.",
   "bin": {
     "stellamail": "./bin/stellamail.js"
   },
@@ -21,9 +21,9 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/smartchoiceinspections/stellamail"
+    "url": "https://github.com/leobetancor/stellamail"
   },
-  "homepage": "https://github.com/smartchoiceinspections/stellamail#readme",
+  "homepage": "https://github.com/leobetancor/stellamail#readme",
   "engines": {
     "node": ">=16.0.0"
   },

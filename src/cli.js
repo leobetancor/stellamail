@@ -173,6 +173,17 @@ async function run() {
   }
 
   if (args.length === 0 || (args.length === 1 && args[0] === '--help')) {
+    // If no config exists and bare `stellamail`, auto-launch init
+    if (args.length === 0) {
+      try {
+        findConfig();
+      } catch (e) {
+        console.log(chalk.yellow('\n  👋 Welcome! No config found — let\'s set you up.\n'));
+        const init = require('./commands/init');
+        await init.run();
+        return;
+      }
+    }
     showHelp();
     return;
   }
@@ -206,7 +217,18 @@ async function run() {
   const opts = parseArgs(args.slice(1));
 
   // Load config
-  const { config } = findConfig(opts.config);
+  let config;
+  try {
+    const result = findConfig(opts.config);
+    config = result.config;
+  } catch (e) {
+    if (e.code === 'NO_CONFIG') {
+      console.error(chalk.red('❌ No stellamail.config.json found.'));
+      console.error(chalk.gray('   Run "stellamail init" to set up your accounts.'));
+      process.exit(1);
+    }
+    throw e;
+  }
 
   // Run command
   const cmd = require(COMMANDS[command]);

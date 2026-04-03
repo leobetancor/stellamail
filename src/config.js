@@ -43,10 +43,9 @@ function findConfig(configPath) {
       }
     }
   }
-  console.error('\u274C No stellamail.config.json found.');
-  console.error('   Searched: ' + searchPaths.join(', '));
-  console.error('   Create one from config-example.json to get started.');
-  process.exit(1);
+  const err = new Error('No config found');
+  err.code = 'NO_CONFIG';
+  throw err;
 }
 
 function getAccount(config, accountName) {

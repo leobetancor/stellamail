@@ -117,11 +117,13 @@ Run `stellamail init` for interactive setup, or create `~/.stellamail.config.jso
 
 ## Why Stellamail?
 
-An AI agent sent 15 duplicate emails to a client. That's why.
+An AI agent sent 15 duplicate emails to a client at midnight. The home inspector woke up to an inbox full of angry replies. That's why.
 
-Stellamail was built to be the email tool that AI agents can't break. Duplicate blocking, attachment validation, and CC enforcement aren't features — they're guardrails.
+Stellamail was born out of pure frustration — built by a New Jersey home inspector who just wanted his AI assistant to send one email. ONE. Instead, it sent fifteen. So he built an email tool his bots literally can't break.
 
-But it's also just a really nice terminal email client for humans. Color-coded inbox, clean formatting, fast IMAP.
+Duplicate blocking, attachment validation, and CC enforcement aren't features — they're therapy.
+
+But it's also just a really nice terminal email client for humans. Color-coded inbox, clean formatting, fast IMAP. No Electron, no bloat, no nonsense.
 
 ## Tech
 
