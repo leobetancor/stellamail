@@ -1,0 +1,10 @@
+SPEC.md
+SPEC-ROUND2.md
+SPEC-ROUND3.md
+SPEC-POLISH.md
+SPEC-COLORS.md
+existing-sender.js
+.DS_Store
+.git
+.gitignore
+*.skill

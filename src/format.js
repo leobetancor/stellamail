@@ -41,7 +41,7 @@ function messageFlags(flags, hasAttachment) {
 
 function makeTable(headers, colWidths) {
   return new Table({
-    head: headers.map(h => chalk.bgCyan.black.bold(` ${h} `)),
+    head: headers.map(h => chalk.cyan.bold(h)),
     colWidths: colWidths,
     style: { head: [], border: ['gray'] },
     wordWrap: true

@@ -1,10 +1,39 @@
 {
   "name": "stellamail",
   "version": "1.0.0",
-  "description": "Safe email CLI for AI agents and humans",
+  "description": "Safe email CLI for AI agents and humans. Duplicate blocking, attachment validation, CC enforcement, templates, signatures, and a color-coded terminal UI.",
   "bin": {
     "stellamail": "./bin/stellamail.js"
   },
+  "keywords": [
+    "email",
+    "cli",
+    "imap",
+    "smtp",
+    "mail",
+    "terminal",
+    "ai-agent",
+    "openclaw",
+    "nodemailer",
+    "safe-email"
+  ],
+  "author": "Smart Choice Inspections",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/smartchoiceinspections/stellamail"
+  },
+  "homepage": "https://github.com/smartchoiceinspections/stellamail#readme",
+  "engines": {
+    "node": ">=16.0.0"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "config-example.json",
+    "README.md",
+    "LICENSE"
+  ],
   "dependencies": {
     "nodemailer": "^6.9.0",
     "imapflow": "^1.0.0",

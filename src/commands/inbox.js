@@ -96,10 +96,10 @@ async function run(opts, config) {
         const flags = messageFlags(msg.flags, hasAttach);
         const isUnread = msg.flags && !msg.flags.has('\\Seen');
 
-        const numColor = isUnread ? chalk.white.bold : chalk.gray;
-        const subjColor = isUnread ? chalk.white.bold : chalk.gray;
-        const fromColor = isUnread ? chalk.cyan.bold : chalk.gray;
-        const dateColor = isUnread ? chalk.yellow : chalk.dim;
+        const numColor = isUnread ? chalk.cyan.bold : chalk.white;
+        const subjColor = isUnread ? chalk.white.bold : chalk.white;
+        const fromColor = isUnread ? chalk.green.bold : chalk.green;
+        const dateColor = isUnread ? chalk.yellow.bold : chalk.yellow;
 
         table.push([
           numColor(String(msg.seq)),
