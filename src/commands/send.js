@@ -10,6 +10,8 @@ const { logSend } = require('../logger');
 const { createTransport } = require('../smtp');
 
 async function run(opts, config) {
+  const isJson = opts.output === 'json';
+
   // Handle body-file
   if (opts['body-file']) {
     if (!fs.existsSync(opts['body-file'])) {
@@ -102,18 +104,34 @@ async function run(opts, config) {
 
   // Dry run
   if (opts['dry-run']) {
-    console.log('\uD83E\uDDEA DRY RUN \u2014 Email would be sent:');
-    console.log(`   From:       ${mailOptions.from}`);
-    console.log(`   To:         ${mailOptions.to}`);
-    if (mailOptions.cc) console.log(`   CC:         ${mailOptions.cc}`);
-    if (mailOptions.bcc) console.log(`   BCC:        ${mailOptions.bcc}`);
-    if (mailOptions.replyTo) console.log(`   Reply-To:   ${mailOptions.replyTo}`);
-    console.log(`   Subject:    ${mailOptions.subject}`);
-    console.log(`   Format:     ${isHtml ? 'HTML' : 'Plain text'}`);
-    if (opts.priority) console.log(`   Priority:   ${opts.priority}`);
-    console.log(`   Attachments:${attachments.length ? ' ' + attachments.map(a => a.filename).join(', ') : ' none'}`);
-    console.log(`   Body preview:`);
-    console.log('   ' + fullBody.slice(0, 200).replace(/\n/g, '\n   ') + (fullBody.length > 200 ? '...' : ''));
+    if (isJson) {
+      console.log(JSON.stringify({
+        dryRun: true,
+        from: mailOptions.from,
+        to: mailOptions.to,
+        cc: mailOptions.cc || null,
+        bcc: mailOptions.bcc || null,
+        replyTo: mailOptions.replyTo || null,
+        subject: mailOptions.subject,
+        format: isHtml ? 'html' : 'text',
+        priority: opts.priority || null,
+        attachments: attachments.map(a => a.filename),
+        bodyPreview: fullBody.slice(0, 200)
+      }, null, 2));
+    } else {
+      console.log('\uD83E\uDDEA DRY RUN \u2014 Email would be sent:');
+      console.log(`   From:       ${mailOptions.from}`);
+      console.log(`   To:         ${mailOptions.to}`);
+      if (mailOptions.cc) console.log(`   CC:         ${mailOptions.cc}`);
+      if (mailOptions.bcc) console.log(`   BCC:        ${mailOptions.bcc}`);
+      if (mailOptions.replyTo) console.log(`   Reply-To:   ${mailOptions.replyTo}`);
+      console.log(`   Subject:    ${mailOptions.subject}`);
+      console.log(`   Format:     ${isHtml ? 'HTML' : 'Plain text'}`);
+      if (opts.priority) console.log(`   Priority:   ${opts.priority}`);
+      console.log(`   Attachments:${attachments.length ? ' ' + attachments.map(a => a.filename).join(', ') : ' none'}`);
+      console.log(`   Body preview:`);
+      console.log('   ' + fullBody.slice(0, 200).replace(/\n/g, '\n   ') + (fullBody.length > 200 ? '...' : ''));
+    }
     return;
   }
 
@@ -126,7 +144,7 @@ async function run(opts, config) {
 
   try {
     await transporter.verify();
-    console.log('\u2705 SMTP connection verified');
+    if (!isJson) console.log('\u2705 SMTP connection verified');
   } catch (e) {
     console.error('\u274C SMTP connection failed: ' + e.message);
     // Remove lock on connection failure
@@ -149,13 +167,23 @@ async function run(opts, config) {
       status: 'sent'
     }, config);
 
-    console.log('\u2705 Email sent successfully!');
-    console.log(`   To:          ${opts.to}`);
-    if (opts.cc) console.log(`   CC:          ${opts.cc}`);
-    if (opts.bcc) console.log(`   BCC:         ${opts.bcc}`);
-    console.log(`   Subject:     ${opts.subject}`);
-    console.log(`   Attachments: ${attachments.length ? attachments.map(a => a.filename).join(', ') : 'none'}`);
-    console.log(`   Message ID:  ${info.messageId}`);
+    if (isJson) {
+      console.log(JSON.stringify({
+        status: 'sent',
+        messageId: info.messageId,
+        to: opts.to,
+        cc: opts.cc || null,
+        subject: opts.subject
+      }, null, 2));
+    } else {
+      console.log('\u2705 Email sent successfully!');
+      console.log(`   To:          ${opts.to}`);
+      if (opts.cc) console.log(`   CC:          ${opts.cc}`);
+      if (opts.bcc) console.log(`   BCC:         ${opts.bcc}`);
+      console.log(`   Subject:     ${opts.subject}`);
+      console.log(`   Attachments: ${attachments.length ? attachments.map(a => a.filename).join(', ') : 'none'}`);
+      console.log(`   Message ID:  ${info.messageId}`);
+    }
   } catch (e) {
     logSend({
       timestamp: new Date().toISOString(),
@@ -196,6 +224,7 @@ OPTIONAL:
   --no-signature         Skip auto-appending signature
   --no-duplicate-check   Skip duplicate blocking
   --dry-run              Show what would be sent without sending
+  --output json          Output as JSON
   --config <path>        Path to config file
 `;
 

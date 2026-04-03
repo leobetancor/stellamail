@@ -14,6 +14,7 @@ async function run(opts, config) {
   const folder = opts.folder || 'INBOX';
   const limit = parseInt(opts.limit, 10) || 20;
   const unreadOnly = !!opts.unread;
+  const isJson = opts.output === 'json';
 
   await withImap(acctConfig, config, async (client) => {
     const mailbox = await client.getMailboxLock(folder);
@@ -29,10 +30,16 @@ async function run(opts, config) {
         unreadCount = 0;
       }
 
-      console.log(`\uD83D\uDCEC Inbox \u2014 ${opts.account} (${unreadCount} unread, ${total} total)`);
+      if (!isJson) {
+        console.log(`\uD83D\uDCEC Inbox \u2014 ${opts.account} (${unreadCount} unread, ${total} total)`);
+      }
 
       if (total === 0) {
-        console.log('   No messages.');
+        if (isJson) {
+          console.log(JSON.stringify([]));
+        } else {
+          console.log('   No messages.');
+        }
         return;
       }
 
@@ -55,6 +62,26 @@ async function run(opts, config) {
       }
 
       const display = messages.slice(0, limit);
+
+      if (isJson) {
+        const jsonMessages = display.map(msg => {
+          const env = msg.envelope;
+          const from = env.from && env.from[0]
+            ? { name: env.from[0].name || null, address: env.from[0].address || null }
+            : null;
+          const hasAttach = msg.bodyStructure && msg.bodyStructure.type === 'multipart';
+          return {
+            seq: msg.seq,
+            subject: env.subject || null,
+            from,
+            date: env.date ? new Date(env.date).toISOString() : null,
+            flags: Array.from(msg.flags || []),
+            hasAttachment: hasAttach
+          };
+        });
+        console.log(JSON.stringify(jsonMessages, null, 2));
+        return;
+      }
 
       const table = makeTable(['#', 'FLAGS', 'SUBJECT', 'FROM', 'DATE'], [7, 8, 30, 22, 21]);
 
@@ -93,6 +120,7 @@ OPTIONS:
   --limit <n>         Number of messages (default 20)
   --folder <name>     Folder name (default INBOX)
   --unread            Only show unread messages
+  --output json       Output as JSON
   --config <path>     Path to config file
 `;
 

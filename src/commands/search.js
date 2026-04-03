@@ -13,6 +13,7 @@ async function run(opts, config) {
   const acctConfig = getAccount(config, opts.account);
   const folder = opts.folder || 'INBOX';
   const limit = parseInt(opts.limit, 10) || 20;
+  const isJson = opts.output === 'json';
 
   await withImap(acctConfig, config, async (client) => {
     const mailbox = await client.getMailboxLock(folder);
@@ -36,7 +37,11 @@ async function run(opts, config) {
       const results = await client.search(criteria);
 
       if (!results || results.length === 0) {
-        console.log('No messages found matching your search.');
+        if (isJson) {
+          console.log(JSON.stringify([]));
+        } else {
+          console.log('No messages found matching your search.');
+        }
         return;
       }
 
@@ -53,6 +58,26 @@ async function run(opts, config) {
       }
 
       messages.sort((a, b) => b.seq - a.seq);
+
+      if (isJson) {
+        const jsonMessages = messages.slice(0, limit).map(msg => {
+          const env = msg.envelope;
+          const from = env.from && env.from[0]
+            ? { name: env.from[0].name || null, address: env.from[0].address || null }
+            : null;
+          const hasAttach = msg.bodyStructure && msg.bodyStructure.type === 'multipart';
+          return {
+            seq: msg.seq,
+            subject: env.subject || null,
+            from,
+            date: env.date ? new Date(env.date).toISOString() : null,
+            flags: Array.from(msg.flags || []),
+            hasAttachment: hasAttach
+          };
+        });
+        console.log(JSON.stringify(jsonMessages, null, 2));
+        return;
+      }
 
       console.log(chalk.cyan(`\uD83D\uDD0D Search results \u2014 ${opts.account} (${results.length} found)`));
 
@@ -98,6 +123,7 @@ OPTIONS:
   --has-attachment       Only messages with attachments
   --folder <name>        Folder name (default INBOX)
   --limit <n>            Max results (default 20)
+  --output json          Output as JSON
   --config <path>        Path to config file
 `;
 

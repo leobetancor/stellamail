@@ -12,7 +12,12 @@ const COMMANDS = {
   log: './commands/log',
   test: './commands/test',
   accounts: './commands/accounts',
-  templates: './commands/templates'
+  templates: './commands/templates',
+  reply: './commands/reply',
+  forward: './commands/forward',
+  move: './commands/move',
+  delete: './commands/delete',
+  flag: './commands/flag'
 };
 
 function parseArgs(args) {
@@ -27,7 +32,7 @@ function parseArgs(args) {
 
     // Boolean flags
     if (['dry-run', 'no-signature', 'html', 'no-duplicate-check', 'help',
-         'unread', 'has-attachment', 'raw'].includes(key)) {
+         'unread', 'has-attachment', 'raw', 'all', 'permanent'].includes(key)) {
       opts[key] = true;
       continue;
     }
@@ -69,26 +74,35 @@ ${chalk.cyan('USAGE:')}
   stellamail <command> [options]
 
 ${chalk.cyan('COMMANDS:')}
-  ${chalk.bold('send')}         Send an email
-  ${chalk.bold('inbox')}        List inbox messages (IMAP)
-  ${chalk.bold('read')} <id>    Read a single email (IMAP)
-  ${chalk.bold('search')}       Search emails (IMAP)
-  ${chalk.bold('folders')}      List mailbox folders (IMAP)
-  ${chalk.bold('log')}          View send log
-  ${chalk.bold('test')}         Test SMTP/IMAP connections
-  ${chalk.bold('accounts')}     List configured accounts
-  ${chalk.bold('templates')}    List available templates
-  ${chalk.bold('help')} [cmd]   Show help for a command
+  ${chalk.bold('send')}           Send an email
+  ${chalk.bold('reply')} <id>     Reply to an email
+  ${chalk.bold('forward')} <id>   Forward an email
+  ${chalk.bold('inbox')}          List inbox messages (IMAP)
+  ${chalk.bold('read')} <id>      Read a single email (IMAP)
+  ${chalk.bold('search')}         Search emails (IMAP)
+  ${chalk.bold('folders')}        List mailbox folders (IMAP)
+  ${chalk.bold('move')} <id>      Move a message to another folder
+  ${chalk.bold('delete')} <id>    Delete a message
+  ${chalk.bold('flag')} <id>      Toggle flags on a message
+  ${chalk.bold('log')}            View send log
+  ${chalk.bold('test')}           Test SMTP/IMAP connections
+  ${chalk.bold('accounts')}       List configured accounts
+  ${chalk.bold('templates')}      List available templates
+  ${chalk.bold('help')} [cmd]     Show help for a command
 
 ${chalk.cyan('GLOBAL OPTIONS:')}
-  --config <path>   Path to stellamail.config.json
+  --config <path>     Path to stellamail.config.json
+  --output json       Output as JSON (clean, no formatting)
 
 ${chalk.cyan('EXAMPLES:')}
   stellamail send --account work --to user@example.com --subject "Hello" --body "Hi there"
-  stellamail send --account work --to user@example.com --template report-delivery --var address="45 Oak"
+  stellamail reply 42 --account work --body "Thanks!"
+  stellamail forward 42 --account work --to colleague@example.com
+  stellamail move 42 --account work --to Archive
+  stellamail delete 42 --account work
+  stellamail flag 42 --account work --add flagged
   stellamail inbox --account work --unread
-  stellamail search --account work --from boss@example.com --since 2024-01-01
-  stellamail test --account all
+  stellamail accounts --output json
 `);
 }
 

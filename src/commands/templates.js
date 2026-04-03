@@ -4,9 +4,14 @@ const { makeTable, chalk } = require('../format');
 
 async function run(opts, config) {
   const templates = config.templates ? Object.keys(config.templates) : [];
+  const isJson = opts.output === 'json';
 
   if (templates.length === 0) {
-    console.log('No templates configured.');
+    if (isJson) {
+      console.log(JSON.stringify([]));
+    } else {
+      console.log('No templates configured.');
+    }
     return;
   }
 
@@ -18,12 +23,36 @@ async function run(opts, config) {
       console.error('   Available: ' + templates.join(', '));
       process.exit(1);
     }
+    if (isJson) {
+      console.log(JSON.stringify({
+        name: opts.show,
+        subject: tmpl.subject || null,
+        cc: tmpl.cc || null,
+        html: !!tmpl.html,
+        body: tmpl.body || null
+      }, null, 2));
+      return;
+    }
     console.log(chalk.cyan(`\uD83D\uDCDD Template: ${opts.show}`));
     if (tmpl.subject) console.log(`   Subject: ${tmpl.subject}`);
     if (tmpl.cc) console.log(`   CC:      ${tmpl.cc}`);
     if (tmpl.html) console.log(`   Format:  HTML`);
     console.log(`   Body:`);
     console.log('   ' + (tmpl.body || '(empty)').replace(/\n/g, '\n   '));
+    return;
+  }
+
+  if (isJson) {
+    const jsonTemplates = templates.map(name => {
+      const tmpl = config.templates[name];
+      return {
+        name,
+        subject: tmpl.subject || null,
+        cc: tmpl.cc || null,
+        html: !!tmpl.html
+      };
+    });
+    console.log(JSON.stringify(jsonTemplates, null, 2));
     return;
   }
 
@@ -52,6 +81,7 @@ USAGE:
 
 OPTIONS:
   --show <name>     Show template details
+  --output json     Output as JSON
   --config <path>   Path to config file
 `;
 

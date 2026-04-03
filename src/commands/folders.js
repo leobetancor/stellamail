@@ -11,9 +11,28 @@ async function run(opts, config) {
   }
 
   const acctConfig = getAccount(config, opts.account);
+  const isJson = opts.output === 'json';
 
   await withImap(acctConfig, config, async (client) => {
     const folders = await client.list();
+
+    if (isJson) {
+      const jsonFolders = [];
+      for (const f of folders) {
+        let messageCount = null;
+        try {
+          const status = await client.status(f.path, { messages: true });
+          messageCount = status.messages;
+        } catch (e) {}
+        jsonFolders.push({
+          path: f.path,
+          name: f.name || f.path,
+          messages: messageCount
+        });
+      }
+      console.log(JSON.stringify(jsonFolders, null, 2));
+      return;
+    }
 
     console.log(chalk.cyan(`\uD83D\uDCC1 Folders \u2014 ${opts.account}`));
 
@@ -43,6 +62,7 @@ USAGE:
 
 OPTIONS:
   --account <name>    Account name (required)
+  --output json       Output as JSON
   --config <path>     Path to config file
 `;
 

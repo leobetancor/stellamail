@@ -5,6 +5,7 @@ const { formatDate, makeTable, chalk } = require('../format');
 
 async function run(opts, config) {
   const limit = parseInt(opts.limit, 10) || 20;
+  const isJson = opts.output === 'json';
   let entries = readLog(config);
 
   if (opts.account) {
@@ -18,7 +19,16 @@ async function run(opts, config) {
   entries = entries.reverse().slice(0, limit);
 
   if (entries.length === 0) {
-    console.log('No send log entries found.');
+    if (isJson) {
+      console.log(JSON.stringify([]));
+    } else {
+      console.log('No send log entries found.');
+    }
+    return;
+  }
+
+  if (isJson) {
+    console.log(JSON.stringify(entries, null, 2));
     return;
   }
 
@@ -53,6 +63,7 @@ OPTIONS:
   --limit <n>           Number of entries (default 20)
   --account <name>      Filter by account
   --status sent|failed  Filter by status
+  --output json         Output as JSON
   --config <path>       Path to config file
 `;
 

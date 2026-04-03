@@ -19,6 +19,7 @@ async function run(opts, config) {
   const acctConfig = getAccount(config, opts.account);
   const folder = opts.folder || 'INBOX';
   const seq = parseInt(id, 10);
+  const isJson = opts.output === 'json';
 
   await withImap(acctConfig, config, async (client) => {
     const mailbox = await client.getMailboxLock(folder);
@@ -33,8 +34,29 @@ async function run(opts, config) {
       const from = parsed.from ? parsed.from.text : '';
       const to = parsed.to ? parsed.to.text : '';
       const cc = parsed.cc ? parsed.cc.text : '';
-      const date = formatDateFull(parsed.date);
+      const date = parsed.date ? parsed.date.toISOString() : '';
       const subject = parsed.subject || '(no subject)';
+      const body = (parsed.text || parsed.html || '').trim();
+
+      if (isJson) {
+        const attachmentList = (parsed.attachments || []).map(att => ({
+          filename: att.filename || 'attachment',
+          size: att.size || 0,
+          contentType: att.contentType || ''
+        }));
+        console.log(JSON.stringify({
+          seq,
+          from,
+          to,
+          cc: cc || null,
+          date,
+          subject,
+          body,
+          html: parsed.html || null,
+          attachments: attachmentList
+        }, null, 2));
+        return;
+      }
 
       if (opts.raw) {
         console.log(parsed.text || parsed.html || '');
@@ -44,7 +66,7 @@ async function run(opts, config) {
       console.log(` From:    ${chalk.cyan(from)}`);
       console.log(` To:      ${to}`);
       if (cc) console.log(` CC:      ${cc}`);
-      console.log(` Date:    ${date}`);
+      console.log(` Date:    ${formatDateFull(parsed.date)}`);
       console.log(` Subject: ${chalk.bold(subject)}`);
 
       if (parsed.attachments && parsed.attachments.length) {
@@ -55,7 +77,7 @@ async function run(opts, config) {
       }
 
       console.log(' \u2500'.repeat(36));
-      console.log(` ${(parsed.text || parsed.html || '(empty)').trim()}`);
+      console.log(` ${body}`);
     } finally {
       mailbox.release();
     }
@@ -72,6 +94,7 @@ OPTIONS:
   --account <name>    Account name (required)
   --folder <name>     Folder name (default INBOX)
   --raw               Show raw text, no formatting
+  --output json       Output as JSON
   --config <path>     Path to config file
 `;
 

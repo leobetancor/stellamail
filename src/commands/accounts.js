@@ -4,9 +4,29 @@ const { makeTable, chalk } = require('../format');
 
 async function run(opts, config) {
   const accounts = config.accounts ? Object.keys(config.accounts) : [];
+  const isJson = opts.output === 'json';
 
   if (accounts.length === 0) {
-    console.log('No accounts configured.');
+    if (isJson) {
+      console.log(JSON.stringify([]));
+    } else {
+      console.log('No accounts configured.');
+    }
+    return;
+  }
+
+  if (isJson) {
+    const jsonAccounts = accounts.map(name => {
+      const acct = config.accounts[name];
+      const smtpHost = (acct.smtp && acct.smtp.host) || (config.smtp && config.smtp.host) || null;
+      return {
+        name,
+        from: acct.from || null,
+        smtpHost,
+        hasImap: !!acct.imap
+      };
+    });
+    console.log(JSON.stringify(jsonAccounts, null, 2));
     return;
   }
 
@@ -37,7 +57,8 @@ USAGE:
   stellamail accounts [options]
 
 OPTIONS:
-  --config <path>    Path to config file
+  --output json       Output as JSON
+  --config <path>     Path to config file
 `;
 
 module.exports = { run, help };
