@@ -86,7 +86,15 @@ async function run(opts, config) {
   if (isHtml) {
     mailOptions.html = fullBody;
   } else {
-    mailOptions.text = fullBody;
+    // Convert \n literals from CLI args to real newlines
+    let plainBody = fullBody.replace(/\\n/g, '\n');
+    mailOptions.text = plainBody;
+    // Also generate HTML version for proper formatting in email clients
+    const htmlBody = plainBody
+      .split('\n')
+      .map(line => line.trim() === '' ? '<br>' : `<p style="margin:0 0 8px 0;">${line}</p>`)
+      .join('\n');
+    mailOptions.html = `<div style="font-family:Arial,sans-serif;font-size:14px;color:#333;">${htmlBody}</div>`;
   }
 
   // Priority headers
