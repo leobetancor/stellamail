@@ -3,7 +3,7 @@
 const { simpleParser } = require('mailparser');
 const { getAccount } = require('../config');
 const { withImap } = require('../imap');
-const { formatDateFull, chalk } = require('../format');
+const { formatDateFull, chalk, normalizeBodyText, indentBlock } = require('../format');
 const Table = require('cli-table3');
 
 async function run(opts, config) {
@@ -37,7 +37,7 @@ async function run(opts, config) {
       const cc = parsed.cc ? parsed.cc.text : '';
       const date = parsed.date ? parsed.date.toISOString() : '';
       const subject = parsed.subject || '(no subject)';
-      const body = (parsed.text || parsed.html || '').trim();
+      const body = normalizeBodyText((parsed.text || parsed.html || '').trim());
 
       if (isJson) {
         const attachmentList = (parsed.attachments || []).map(att => ({
@@ -70,7 +70,7 @@ async function run(opts, config) {
       headerLines.push(`  ${chalk.cyan.bold('To:')}      ${chalk.green(to)}`);
       if (cc) headerLines.push(`  ${chalk.cyan.bold('CC:')}      ${chalk.green(cc)}`);
       headerLines.push(`  ${chalk.cyan.bold('Date:')}    ${chalk.yellow(formatDateFull(parsed.date))}`);
-      headerLines.push(`  ${chalk.white.bold('Subject:')} ${chalk.white.bold(subject)}`);
+      headerLines.push(`  ${chalk.white.bold('Subject:')} ${chalk.hex('#F5F7FA').bold(subject)}`);
 
       if (parsed.attachments && parsed.attachments.length) {
         for (const att of parsed.attachments) {
@@ -82,7 +82,8 @@ async function run(opts, config) {
       // Color the body: quoted lines (starting with >) are gray/dim
       const bodyLines = body.split('\n').map(line => {
         if (/^\s*>/.test(line)) return chalk.gray(line);
-        return line;
+        if (!line.trim()) return '';
+        return chalk.hex('#E8EDF2')(line);
       });
 
       const boxChars = {
@@ -99,7 +100,7 @@ async function run(opts, config) {
       });
 
       table.push([headerLines.join('\n')]);
-      table.push(['\n' + bodyLines.join('\n') + '\n']);
+      table.push(['\n' + indentBlock(bodyLines.join('\n'), '') + '\n']);
 
       console.log(table.toString());
     } finally {

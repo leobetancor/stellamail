@@ -1,6 +1,6 @@
 {
   "name": "stellamail",
-  "version": "1.0.3",
+  "version": "1.0.5",
   "description": "Safe email CLI for AI agents and humans. Built by a fed-up home inspector whose AI assistant sent 15 duplicate emails to a client. Never again. Duplicate blocking, attachment validation, CC enforcement, templates, and a color-coded terminal UI.",
   "bin": {
     "stellamail": "./bin/stellamail.js"

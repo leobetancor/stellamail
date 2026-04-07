@@ -33,6 +33,7 @@ async function run(opts, config) {
       if (!isJson) {
         const unreadLabel = unreadCount > 0 ? chalk.yellow.bold(`${unreadCount} unread`) : chalk.green.bold(`0 unread`);
         console.log(chalk.cyan.bold(`\n  \uD83D\uDCEC Inbox`) + chalk.white.bold(` \u2014 ${opts.account}`) + chalk.gray(` (`) + unreadLabel + chalk.gray(`, ${total} total)`));
+        console.log(chalk.gray('  Tip: stellamail read <id> --account ' + opts.account + '  •  stellamail inbox --account ' + opts.account + ' --output json'));
         console.log();
       }
 
@@ -96,10 +97,10 @@ async function run(opts, config) {
         const flags = messageFlags(msg.flags, hasAttach);
         const isUnread = msg.flags && !msg.flags.has('\\Seen');
 
-        const numColor = isUnread ? chalk.cyan.bold : chalk.white;
-        const subjColor = isUnread ? chalk.white.bold : chalk.white;
-        const fromColor = isUnread ? chalk.green.bold : chalk.green;
-        const dateColor = isUnread ? chalk.yellow.bold : chalk.yellow;
+        const numColor = isUnread ? chalk.cyan.bold : chalk.gray;
+        const subjColor = isUnread ? chalk.white.bold : chalk.hex('#C8D1DC');
+        const fromColor = isUnread ? chalk.green.bold : chalk.hex('#8FD19E');
+        const dateColor = isUnread ? chalk.yellow.bold : chalk.hex('#D8C27A');
 
         table.push([
           numColor(String(msg.seq)),

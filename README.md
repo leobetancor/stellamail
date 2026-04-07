@@ -27,6 +27,14 @@ stellamail send --account work \
   --body "Hi, please find your report attached." \
   --attachment "/path/to/report.pdf"
 
+# Or grab the most recent matching file
+stellamail send --account work \
+  --to "client@example.com" \
+  --cc "boss@example.com" \
+  --subject "Latest report attached" \
+  --body-file /tmp/email.txt \
+  --recent --recent-pattern "radon,pdf"
+
 # Read a message
 stellamail read 42 --account work
 
@@ -96,6 +104,35 @@ Per-account signatures with template variables:
 ```
 
 Skip with `--no-signature`.
+
+## Draft Flow
+
+You can save a draft first, inspect it, and send it later:
+
+```bash
+stellamail draft save \
+  --account work \
+  --to "client@example.com" \
+  --subject "Report attached" \
+  --body-file /tmp/email.txt \
+  --attachment /path/to/report.pdf
+
+stellamail draft list
+stellamail draft show <draft_id>
+stellamail send --draft <draft_id> --dry-run
+stellamail send --draft <draft_id>
+```
+
+## Agent-Friendly Notes
+
+Stellamail is designed to be safe for agents too:
+
+- Prefer `--dry-run` first when generating outbound email from an AI workflow
+- Use `--body-file` when the message body is multi-paragraph or generated elsewhere
+- Use `--recent --recent-pattern ...` when the attachment path is obvious but annoying to type
+- Every major command supports `--output json` for clean machine-readable output
+- Plain text bodies preserve real spacing and also generate a clean HTML version automatically
+- Dry-run previews now show the full body and attachment details so agents can verify exactly what will send
 
 ## JSON Output
 

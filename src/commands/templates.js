@@ -34,6 +34,7 @@ async function run(opts, config) {
       return;
     }
     console.log(chalk.cyan(`📝 Template: ${chalk.cyan.bold(opts.show)}`));
+    console.log(chalk.gray('   Use with: stellamail send --account <name> --template ' + opts.show + ' --var key=value'));
     if (tmpl.subject) {
       // Highlight {{variables}} in yellow
       const coloredSubject = tmpl.subject.replace(/\{\{[^}]+\}\}/g, m => chalk.yellow(m));

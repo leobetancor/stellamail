@@ -7,6 +7,7 @@ const { version } = require('../package.json');
 
 const COMMANDS = {
   send: './commands/send',
+  draft: './commands/draft',
   inbox: './commands/inbox',
   read: './commands/read',
   search: './commands/search',
@@ -64,7 +65,7 @@ function parseArgs(args) {
 
     // Boolean flags
     if (['dry-run', 'no-signature', 'html', 'no-duplicate-check', 'help',
-         'unread', 'has-attachment', 'raw', 'all', 'permanent', 'version'].includes(key)) {
+         'unread', 'has-attachment', 'raw', 'all', 'permanent', 'version', 'recent'].includes(key)) {
       opts[key] = true;
       continue;
     }
@@ -132,6 +133,7 @@ ${chalk.yellow.bold('COMMANDS:')}
   ${chalk.cyan.bold('send')}           Send an email
   ${chalk.cyan.bold('reply')} ${chalk.red('<id>')}     Reply to an email
   ${chalk.cyan.bold('forward')} ${chalk.red('<id>')}   Forward an email
+  ${chalk.cyan.bold('draft')}          Save/show/delete email drafts
   ${chalk.cyan.bold('inbox')}          List inbox messages (IMAP)
   ${chalk.cyan.bold('read')} ${chalk.red('<id>')}      Read a single email (IMAP)
   ${chalk.cyan.bold('search')}         Search emails (IMAP)
@@ -153,6 +155,7 @@ ${chalk.yellow.bold('GLOBAL OPTIONS:')}
 
 ${chalk.yellow.bold('EXAMPLES:')}
   ${chalk.green('stellamail send --account work --to user@example.com --subject "Hello" --body "Hi there"')}
+  ${chalk.green('stellamail draft save --account work --to user@example.com --subject "Hello" --body "Hi there"')}
   ${chalk.green('stellamail reply 42 --account work --body "Thanks!"')}
   ${chalk.green('stellamail forward 42 --account work --to colleague@example.com')}
   ${chalk.green('stellamail move 42 --account work --to Archive')}

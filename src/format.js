@@ -3,6 +3,41 @@
 const chalk = require('chalk');
 const Table = require('cli-table3');
 
+function normalizeBodyText(text) {
+  if (!text) return '';
+  return String(text)
+    .replace(/\r\n/g, '\n')
+    .replace(/\r/g, '\n')
+    .replace(/\\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trimEnd();
+}
+
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function textToHtml(text) {
+  const normalized = normalizeBodyText(text);
+  if (!normalized) return '';
+  const paragraphs = normalized.split(/\n\n+/);
+  return paragraphs
+    .map(p => `<p style="margin:0 0 12px 0;">${escapeHtml(p).replace(/\n/g, '<br>')}</p>`)
+    .join('\n');
+}
+
+function indentBlock(text, prefix = '   ') {
+  return String(text || '')
+    .split('\n')
+    .map(line => prefix + line)
+    .join('\n');
+}
+
 function formatDate(dateStr) {
   const d = new Date(dateStr);
   if (isNaN(d.getTime())) return dateStr || '';
@@ -48,4 +83,14 @@ function makeTable(headers, colWidths) {
   });
 }
 
-module.exports = { formatDate, formatDateFull, truncate, messageFlags, makeTable, chalk };
+module.exports = {
+  formatDate,
+  formatDateFull,
+  truncate,
+  messageFlags,
+  makeTable,
+  normalizeBodyText,
+  textToHtml,
+  indentBlock,
+  chalk
+};

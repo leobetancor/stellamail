@@ -1,0 +1,16 @@
+node_modules/
+.DS_Store
+.env
+.env.*
+*.log
+logs/
+tmp/
+cache/
+coverage/
+.nyc_output/
+.vscode/
+.idea/
+*.sqlite
+*.sqlite3
+*.db
+stellamail.config.json

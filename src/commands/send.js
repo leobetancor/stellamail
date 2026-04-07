@@ -5,13 +5,31 @@ const path = require('path');
 const { getAccount } = require('../config');
 const { applyTemplate, loadTemplate } = require('../template');
 const { getSignature } = require('../signature');
-const { validateAttachments, checkDuplicate } = require('../safety');
+const { validateAttachments, findRecentAttachments, checkDuplicate } = require('../safety');
 const { logSend } = require('../logger');
 const { createTransport } = require('../smtp');
-const { chalk } = require('../format');
+const { chalk, normalizeBodyText, textToHtml, indentBlock } = require('../format');
 
 async function run(opts, config) {
   const isJson = opts.output === 'json';
+
+  if (opts.draft) {
+    const { loadDraft } = require('../draft');
+    let draft;
+    try {
+      draft = loadDraft(opts.draft, config);
+    } catch (e) {
+      console.error(chalk.red('❌ ' + e.message));
+      process.exit(1);
+    }
+    opts.account = opts.account || draft.account;
+    opts.to = opts.to || draft.to;
+    opts.cc = opts.cc || draft.cc;
+    opts.bcc = opts.bcc || draft.bcc;
+    opts.subject = opts.subject || draft.subject;
+    opts.body = opts.body || draft.body;
+    if (!opts.attachments || !opts.attachments.length) opts.attachments = (draft.attachments || []).slice();
+  }
 
   // Handle body-file
   if (opts['body-file']) {
@@ -55,6 +73,19 @@ async function run(opts, config) {
 
   // Validate attachments
   if (!opts.attachments) opts.attachments = [];
+
+  if (opts.recent) {
+    const recentMatches = findRecentAttachments(opts, config);
+    if (!recentMatches.length) {
+      console.error(chalk.red('❌ No recent files matched.'));
+      process.exit(1);
+    }
+    opts.attachments.push(recentMatches[0].path);
+    if (!isJson) {
+      console.log(chalk.cyan(`🕘 Using recent attachment: ${path.basename(recentMatches[0].path)}`));
+    }
+  }
+
   const attachments = opts.attachments.length
     ? validateAttachments(opts.attachments, config)
     : [];
@@ -68,8 +99,9 @@ async function run(opts, config) {
 
   // Build signature
   const isHtml = !!opts.html;
+  const normalizedBody = normalizeBodyText(opts.body);
   const signature = opts['no-signature'] ? '' : getSignature(acctConfig, config, isHtml);
-  const fullBody = opts.body + signature;
+  const fullBody = normalizedBody + signature;
 
   // Build mail options
   const mailOptions = {
@@ -86,15 +118,8 @@ async function run(opts, config) {
   if (isHtml) {
     mailOptions.html = fullBody;
   } else {
-    // Convert \n literals from CLI args to real newlines
-    let plainBody = fullBody.replace(/\\n/g, '\n');
-    mailOptions.text = plainBody;
-    // Also generate HTML version for proper formatting in email clients
-    const htmlBody = plainBody
-      .split('\n')
-      .map(line => line.trim() === '' ? '<br>' : `<p style="margin:0 0 8px 0;">${line}</p>`)
-      .join('\n');
-    mailOptions.html = `<div style="font-family:Arial,sans-serif;font-size:14px;color:#333;">${htmlBody}</div>`;
+    mailOptions.text = fullBody;
+    mailOptions.html = `<div style="font-family:Arial,sans-serif;font-size:14px;color:#333;">${textToHtml(fullBody)}</div>`;
   }
 
   // Priority headers
@@ -125,7 +150,8 @@ async function run(opts, config) {
         format: isHtml ? 'html' : 'text',
         priority: opts.priority || null,
         attachments: attachments.map(a => a.filename),
-        bodyPreview: fullBody.slice(0, 200)
+        bodyPreview: fullBody,
+        attachmentDetails: attachments.map(a => ({ filename: a.filename, path: a.path || null }))
       }, null, 2));
     } else {
       console.log('🧪 DRY RUN — Email would be sent:');
@@ -135,11 +161,16 @@ async function run(opts, config) {
       if (mailOptions.bcc) console.log(`   ${chalk.cyan('BCC:')}        ${mailOptions.bcc}`);
       if (mailOptions.replyTo) console.log(`   ${chalk.cyan('Reply-To:')}   ${mailOptions.replyTo}`);
       console.log(`   ${chalk.cyan('Subject:')}    ${mailOptions.subject}`);
-      console.log(`   ${chalk.cyan('Format:')}     ${chalk.yellow(isHtml ? 'HTML' : 'Plain text')}`);
+      console.log(`   ${chalk.cyan('Format:')}     ${chalk.yellow(isHtml ? 'HTML' : 'Plain text + HTML fallback')}`);
       if (opts.priority) console.log(`   ${chalk.cyan('Priority:')}   ${opts.priority}`);
       console.log(`   ${chalk.cyan('Attachments:')}${attachments.length ? ' ' + attachments.map(a => a.filename).join(', ') : ' none'}`);
+      if (attachments.length) {
+        for (const att of attachments) {
+          console.log(chalk.gray(`   • ${att.filename}${att.path ? ` ← ${att.path}` : ''}`));
+        }
+      }
       console.log(`   ${chalk.cyan('Body preview:')}`);
-      console.log(chalk.gray('   ' + fullBody.slice(0, 200).replace(/\n/g, '\n   ') + (fullBody.length > 200 ? '...' : '')));
+      console.log(chalk.gray(indentBlock(fullBody + (fullBody.length ? '' : '(empty)'), '   ')));
     }
     return;
   }
@@ -225,6 +256,10 @@ OPTIONAL:
   --bcc <email>          BCC recipient
   --reply-to <email>     Reply-To address
   --attachment <path>    Attach a file (repeatable)
+  --draft <id>           Send a previously saved draft
+  --recent               Attach the most recent matching file from common folders
+  --recent-pattern <x>   Comma-separated filename/path match terms for --recent
+  --recent-limit <n>     Number of recent files to inspect (default 5)
   --template <name>      Use a named template from config
   --var key=value        Template variable (repeatable)
   --priority <level>     high, normal, or low

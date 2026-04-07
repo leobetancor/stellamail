@@ -64,6 +64,58 @@ function validateAttachments(attachmentPaths, config) {
   return results;
 }
 
+function findRecentAttachments(opts, config) {
+  const limit = Math.max(1, parseInt(opts['recent-limit'], 10) || 5);
+  const patterns = (opts['recent-pattern'] || '')
+    .split(',')
+    .map(s => s.trim().toLowerCase())
+    .filter(Boolean);
+
+  const searchDirs = [];
+  if (config.attachments && Array.isArray(config.attachments.recentDirs)) {
+    searchDirs.push(...config.attachments.recentDirs);
+  }
+  searchDirs.push('~/Downloads', '~/Documents');
+
+  const seen = new Set();
+  const files = [];
+
+  for (const rawDir of searchDirs) {
+    const dir = rawDir.startsWith('~/') ? path.join(os.homedir(), rawDir.slice(2)) : rawDir;
+    if (!dir || seen.has(dir) || !fs.existsSync(dir)) continue;
+    seen.add(dir);
+
+    let entries = [];
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true });
+    } catch (e) {
+      continue;
+    }
+
+    for (const entry of entries) {
+      if (!entry.isFile()) continue;
+      const fullPath = path.join(dir, entry.name);
+      let stat;
+      try {
+        stat = fs.statSync(fullPath);
+      } catch (e) {
+        continue;
+      }
+      files.push({ path: fullPath, name: entry.name, mtimeMs: stat.mtimeMs, size: stat.size });
+    }
+  }
+
+  files.sort((a, b) => b.mtimeMs - a.mtimeMs);
+
+  const filtered = files.filter(file => {
+    if (!patterns.length) return true;
+    const hay = `${file.name} ${file.path}`.toLowerCase();
+    return patterns.every(p => hay.includes(p));
+  });
+
+  return filtered.slice(0, limit);
+}
+
 function checkDuplicate(opts, config) {
   const lockDir = (config.duplicateCheck && config.duplicateCheck.lockDir)
     || path.join(os.homedir(), '.stellamail-locks');
@@ -96,4 +148,4 @@ function checkDuplicate(opts, config) {
   return { lockFile, lockDir: resolvedLockDir };
 }
 
-module.exports = { validateAttachments, checkDuplicate };
+module.exports = { validateAttachments, findRecentAttachments, checkDuplicate };

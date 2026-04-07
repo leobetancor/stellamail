@@ -8,7 +8,7 @@ const { getSignature } = require('../signature');
 const { validateAttachments, checkDuplicate } = require('../safety');
 const { logSend } = require('../logger');
 const { createTransport } = require('../smtp');
-const { chalk } = require('../format');
+const { chalk, normalizeBodyText, textToHtml, indentBlock } = require('../format');
 
 async function run(opts, config) {
   const id = opts._positional && opts._positional[0];
@@ -90,13 +90,14 @@ async function run(opts, config) {
 
   // Build quoted text
   const isHtml = !!opts.html;
-  const origText = original.text || original.html || '';
+  const replyBody = normalizeBodyText(opts.body);
+  const origText = normalizeBodyText(original.text || original.html || '');
   let quotedBody;
   if (isHtml) {
-    quotedBody = opts.body + '<br><br><blockquote>' + (original.html || origText) + '</blockquote>';
+    quotedBody = replyBody + '<br><br><blockquote>' + (original.html || textToHtml(origText)) + '</blockquote>';
   } else {
     const quoted = origText.split('\n').map(l => '> ' + l).join('\n');
-    quotedBody = opts.body + '\n\n' + quoted;
+    quotedBody = replyBody + '\n\n' + quoted;
   }
 
   // Signature
@@ -156,7 +157,7 @@ async function run(opts, config) {
       console.log(`   ${chalk.cyan('Format:')}      ${chalk.yellow(isHtml ? 'HTML' : 'Plain text')}`);
       console.log(`   ${chalk.cyan('Attachments:')} ${attachments.length ? attachments.map(a => a.filename).join(', ') : 'none'}`);
       console.log(`   ${chalk.cyan('Body preview:')}`);
-      console.log(chalk.gray('   ' + fullBody.slice(0, 200).replace(/\n/g, '\n   ') + (fullBody.length > 200 ? '...' : '')));
+      console.log(chalk.gray(indentBlock(fullBody, '   ')));
     }
     return;
   }
